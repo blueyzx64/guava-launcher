@@ -29,11 +29,18 @@ export class BarOverflow {
         this._moving = false; // our own moves in and out of the drawer: not a change of the side's items
         this._gone = false; // the bar torn down (the Shell stopping): nothing may touch its boxes again
         this._pressId = 0;
+        this._dead = new WeakSet(); // drawer items destroyed by their extension: never touched again
         this._tight = new Set(); // extensions' buttons on the right, drawn closer together
         this._watched = new Map(); // indicator -> its notify::visible handler: an item showing or hiding re-splits the side
         const center = Main.panel._centerBox;
         center.set_width(2 * this._half);
         this._sides = [this._side(Main.panel._leftBox, 'left'), this._side(Main.panel._rightBox, 'right')];
+        // Clicks on app windows go to the client and never reach the stage: while a drawer is open, this takes them and closes it
+        this._catcher = new St.Widget({reactive: true, visible: false});
+        Main.layoutManager.addTopChrome(this._catcher);
+        Main.layoutManager.uiGroup.set_child_below_sibling(this._catcher, Main.layoutManager.panelBox);
+        this._catcher.connect('button-press-event', () => { for (const s of this._sides) this._close(s); return Clutter.EVENT_STOP; });
+        this._catcher.connect('touch-event', () => { for (const s of this._sides) this._close(s); return Clutter.EVENT_STOP; });
         const later = () => this._queue();
         for (const s of this._sides) {
             disposer.connect(s.box, 'child-added', (_b, c) => { if (c !== s.arrow && !this._moving) later(); });
@@ -67,6 +74,8 @@ export class BarOverflow {
                 Main.layoutManager.removeChrome(s.drawer);
                 s.drawer.destroy();
             }
+            Main.layoutManager.removeChrome(this._catcher);
+            this._catcher.destroy();
             center.set_width(-1);
         });
         this._queue();
@@ -192,6 +201,9 @@ export class BarOverflow {
         d.ease({opacity: 255, translation_y: 0, duration: TURN_MS, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
         s.glyph.ease({rotation_angle_z: 180, duration: TURN_MS, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
         s.arrow.add_style_pseudo_class('checked');
+        this._catcher.set_position(0, 0);
+        this._catcher.set_size(global.stage.width, global.stage.height);
+        this._catcher.show();
         // a press anywhere but the drawer, its arrow or a menu opened from it puts the items back
         this._pressId = global.stage.connect('captured-event', (_a, ev) => {
             const t = ev.type();
@@ -213,6 +225,9 @@ export class BarOverflow {
     _entry(c, side = false) {
         const entry = new St.BoxLayout({style_class: 'gl-bar-drawer-item', reactive: true, track_hover: true, x_expand: true});
         entry.add_child(c);
+        // an item its extension destroys while in the drawer hides its row (destroying a parent mid-destroy aborts Clutter); the
+        // row itself goes when the drawer closes
+        c.connectObject('destroy', () => { this._dead.add(c); entry.hide(); }, entry);
         const btn = c.get_first_child?.() ?? c;
         if (side && btn.menu?.toggle && btn.menu._boxPointer) {
             this._aside(btn.menu, entry);
@@ -269,6 +284,7 @@ export class BarOverflow {
         // back in their order: before the arrow on the left (the side's inner end), right after it on the right
         let after = s.arrow;
         for (const c of s.moved) {
+            if (this._dead.has(c)) continue;
             const entry = c.get_parent();
             if (!entry || entry.get_parent() !== s.row) continue; // gone with its extension meanwhile
             this._back(c);
@@ -283,8 +299,10 @@ export class BarOverflow {
             c.hide();
             s.hidden.add(c);
         }
+        s.row.destroy_all_children();
         this._moving = false;
         s.moved = [];
+        if (!this._sides.some(o => o.open)) this._catcher.hide();
         s.arrow.remove_style_pseudo_class('checked');
         const d = s.drawer;
         d.remove_all_transitions();

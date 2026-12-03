@@ -55,7 +55,7 @@
       <summary>A maximised window gets a workspace of its own, as a fullscreen one does</summary>
     </key>
     <key name="top-bar-autohide" type="b">
-      <default>true</default>
+      <default>false</default>
       <summary>The top bar hides while a window touches it (it comes back at the top edge and with the island's events)</summary>
     </key>
     <key name="caps-badge" type="b">
@@ -73,7 +73,7 @@
     </key>
     <key name="window-controls" type="s">
       <choices><choice value="always"/><choice value="maximized"/><choice value="never"/></choices>
-      <default>'always'</default>
+      <default>'never'</default>
       <summary>The window controls pill in the top bar: always (fullscreen and maximised windows lose their own buttons), only for maximised windows, or never</summary>
     </key>
     <key name="window-controls-side" type="s">

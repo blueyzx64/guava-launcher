@@ -25,6 +25,7 @@ Everything can be switched in the extension's preferences.
 ## Recommended
 - [Orbit global menu](https://github.com/Unmade760/orbit-global-menu): the focused app's menus in the top bar. Guava Launcher keeps the bar's
   middle clear for the island and puts menus that do not fit behind an arrow.
+- [Dash to Dock](https://github.com/micheleg/dash-to-dock): a dock for launching and switching apps.
 
 ## Install
 ```sh

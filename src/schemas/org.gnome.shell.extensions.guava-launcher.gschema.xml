@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.guava-launcher" path="/org/gnome/shell/extensions/guava-launcher/">
+    <key name="search-shortcut" type="as">
+      <default>[]</default>
+      <summary>Step the search cycle like a Super tap (search, All apps)</summary>
+    </key>
+    <key name="overview-shortcut" type="as">
+      <default>["&lt;Super&gt;space"]</default>
+      <summary>Open or close the overview</summary>
+    </key>
+    <key name="claimed-input-source" type="as">
+      <default>[]</default>
+      <summary>Internal: shortcuts taken from GNOME's switch-input-source while Guava runs, given back at the next start if a session ended without giving them back</summary>
+    </key>
+    <key name="paste-shortcut" type="as">
+      <default>["&lt;Super&gt;&lt;Shift&gt;v"]</default>
+      <summary>Open Paste as</summary>
+    </key>
+    <key name="desktop-shortcut" type="as">
+      <default>["&lt;Super&gt;d"]</default>
+      <summary>Show desktop: the windows fly into the pill; again brings them back</summary>
+    </key>
+    <key name="ocr-shortcut" type="as">
+      <default>["&lt;Super&gt;&lt;Shift&gt;t"]</default>
+      <summary>Start text capture (OCR)</summary>
+    </key>
+    <key name="super-opens-search" type="b">
+      <default>true</default>
+      <summary>A lone Super press opens the island search</summary>
+    </key>
+    <key name="button-layout-lent" type="s">
+      <default>''</default>
+      <summary>The window button layout the user had before Guava moved the buttons to the right (given back when Guava stops)</summary>
+    </key>
+    <key name="island-motion" type="s">
+      <choices><choice value="lamp"/><choice value="flight"/></choices>
+      <default>'lamp'</default>
+      <summary>How Show desktop sends windows into the island: the magic lamp or a flight into the hidden-windows card (they always come back out by the lamp)</summary>
+    </key>
+    <key name="lent-settings" type="as">
+      <default>[]</default>
+      <summary>GNOME settings Guava set for the user and gives back when it stops (schema:key)</summary>
+    </key>
+    <key name="throw-to-tile" type="b">
+      <default>true</default>
+      <summary>A window thrown sideways takes that half of the screen</summary>
+    </key>
+    <key name="panel-usage" type="s">
+      <default>'{}'</default>
+      <summary>How often each card is opened (decaying scores, used to prepare the likely ones ahead of time)</summary>
+    </key>
+    <key name="maximized-workspace" type="b">
+      <default>true</default>
+      <summary>A maximised window gets a workspace of its own, as a fullscreen one does</summary>
+    </key>
+    <key name="top-bar-autohide" type="b">
+      <default>true</default>
+      <summary>The top bar hides while a window touches it (it comes back at the top edge and with the island's events)</summary>
+    </key>
+    <key name="caps-badge" type="b">
+      <default>false</default>
+      <summary>With Caps Lock on, a small reminder at the text cursor for a moment when you start typing or enter a text field (the island always shows Caps Lock)</summary>
+    </key>
+    <key name="shake-to-find" type="b">
+      <default>true</default>
+      <summary>Shake the pointer to make it big for a moment</summary>
+    </key>
+    <key name="bar-overflow" type="s">
+      <choices><choice value="dropdown"/><choice value="pages"/></choices>
+      <default>'dropdown'</default>
+      <summary>Top-bar items that do not fit beside the island: in a drawer under the arrow (dropdown), or swapped in place page by page (pages)</summary>
+    </key>
+    <key name="window-controls" type="s">
+      <choices><choice value="always"/><choice value="maximized"/><choice value="never"/></choices>
+      <default>'always'</default>
+      <summary>The window controls pill in the top bar: always (fullscreen and maximised windows lose their own buttons), only for maximised windows, or never</summary>
+    </key>
+    <key name="window-controls-side" type="s">
+      <choices><choice value="right"/><choice value="left"/></choices>
+      <default>'right'</default>
+      <summary>Which end of the top bar the window controls pill sits at; the windows' own buttons follow it</summary>
+    </key>
+    <key name="bar-tools" type="as">
+      <default>['picker', 'ruler', 'ocr', 'clipboard', 'desktop', 'screenshot']</default>
+      <summary>The shortcut icons shown in the top bar's right side</summary>
+    </key>
+  </schema>
+</schemalist>

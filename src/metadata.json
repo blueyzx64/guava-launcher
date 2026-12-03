@@ -1,0 +1,13 @@
+{
+  "uuid": "guava-launcher@guava",
+  "name": "Guava Launcher",
+  "description": "A Dynamic Island inspired launcher for GNOME's top bar: search, apps, cards and live events grow out of it. With some other quality improvements: window controls and shortcuts in the bar, an auto-hiding bar, minimise into the island, throw to tile, shake to find the pointer, a colour picker, ruler, text capture and clipboard history.",
+  "shell-version": [
+    "50",
+    "51"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.guava-launcher",
+  "gettext-domain": "guava-launcher@guava",
+  "version-name": "1.0.0",
+  "url": "https://github.com/blueyzx64/guava-launcher"
+}

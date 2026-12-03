@@ -174,6 +174,7 @@ export class BarOverflow {
 
     /** The drawer: the items past the first page, moved under the bar in their order, the arrow turned over. */
     _open(s) {
+        s.drawer.remove_all_transitions(); // a fade under way puts its items back first
         if (s.open || s.pages.length < 2) return;
         for (const o of this._sides) if (o !== s) this._close(o);
         s.open = true;
@@ -277,9 +278,29 @@ export class BarOverflow {
 
     /** The items go back into the bar where they were, hidden, and the arrow turns back. */
     _close(s, animate = true) {
-        if (!s.open) return;
+        if (!s.open) {
+            if (!animate) s.drawer.remove_all_transitions(); // a fade under way puts its items back now
+            return;
+        }
         s.open = false;
         if (this._pressId) { global.stage.disconnect(this._pressId); this._pressId = 0; }
+        if (!this._sides.some(o => o.open)) this._catcher.hide();
+        s.arrow.remove_style_pseudo_class('checked');
+        const d = s.drawer;
+        d.remove_all_transitions();
+        s.glyph.remove_all_transitions();
+        if (animate) {
+            // the drawer fades out whole; its items go back once it is gone, or it would shrink to its padding as it fades
+            d.ease({opacity: 0, duration: TURN_MS, mode: Clutter.AnimationMode.EASE_OUT_CUBIC, onStopped: () => this._putBack(s)});
+            s.glyph.ease({rotation_angle_z: 0, duration: TURN_MS, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+        } else {
+            s.glyph.rotation_angle_z = 0;
+            this._putBack(s);
+        }
+    }
+
+    /** The items go back into the bar where they were, hidden, and the drawer is put away. */
+    _putBack(s) {
         this._moving = true;
         // back in their order: before the arrow on the left (the side's inner end), right after it on the right
         let after = s.arrow;
@@ -302,18 +323,7 @@ export class BarOverflow {
         s.row.destroy_all_children();
         this._moving = false;
         s.moved = [];
-        if (!this._sides.some(o => o.open)) this._catcher.hide();
-        s.arrow.remove_style_pseudo_class('checked');
-        const d = s.drawer;
-        d.remove_all_transitions();
-        s.glyph.remove_all_transitions();
-        if (animate) {
-            d.ease({opacity: 0, duration: TURN_MS, mode: Clutter.AnimationMode.EASE_OUT_CUBIC, onComplete: () => { d.visible = false; }});
-            s.glyph.ease({rotation_angle_z: 0, duration: TURN_MS, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
-        } else {
-            d.opacity = 0;
-            d.visible = false;
-            s.glyph.rotation_angle_z = 0;
-        }
+        s.drawer.opacity = 0;
+        s.drawer.visible = false;
     }
 }

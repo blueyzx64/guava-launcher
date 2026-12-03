@@ -134,7 +134,7 @@ export default class GuavaPreferences extends ExtensionPreferences {
         const motion = this._group(page, 'Motion');
         this._choice(motion, 'island-motion', 'Show desktop', 'Minimised windows always go into the island and come back out by the magic lamp',
             [['lamp', 'Magic lamp'], ['flight', 'Fly into the hidden-windows card']]);
-        this._toggle(motion, 'throw-to-tile', 'Throw to tile', 'Throw a window left or right and it snaps to that half of the screen');
+        this._toggle(motion, 'throw-to-tile', 'Throw to tile (experimental)', 'Throw a window left or right and it snaps to that half of the screen');
         this._toggle(motion, 'maximized-workspace', 'Maximised windows get their own workspace', 'Fullscreen windows always do');
 
         const ctl = this._group(page, 'Window controls', 'Close, minimise and maximise for the focused window, in the top bar');

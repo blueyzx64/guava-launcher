@@ -17,7 +17,7 @@ Supports **GNOME 50 and 51**. Tested on Fedora 44.
 - **Island**: search, All apps, a calendar card, and live activities (media, timer, downloads, recording).
 - **Events**: notifications, volume, brightness, charging, network and more show on the island.
 - **Top bar**: hides over windows, shortcut buttons, window controls.
-- **Windows**: minimise into the island, fullscreen windows on their own workspace, throw to tile.
+- **Windows**: minimise into the island, fullscreen windows on their own workspace, throw to tile (experimental).
 - **Extras**: shake to find the pointer, a Caps Lock badge, ruler, colour picker, text capture, Paste as, clipboard history.
 
 Everything can be switched in the extension's preferences.

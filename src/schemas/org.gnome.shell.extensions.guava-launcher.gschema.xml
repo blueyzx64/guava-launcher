@@ -44,7 +44,7 @@
     </key>
     <key name="throw-to-tile" type="b">
       <default>true</default>
-      <summary>A window thrown sideways takes that half of the screen</summary>
+      <summary>A window thrown sideways takes that half of the screen (experimental)</summary>
     </key>
     <key name="panel-usage" type="s">
       <default>'{}'</default>

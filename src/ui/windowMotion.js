@@ -6,6 +6,7 @@ import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {quietResize} from '../lib/quietResize.js';
 import {WindowSignals} from '../lib/windowSignals.js';
 
 /**
@@ -37,7 +38,9 @@ export class ResizeMotion {
         disposer.connect(global.window_manager, 'size-changed', (_wm, actor) => {
             const info = actor.__animationInfo;
             if (!info || !St.Settings.get().enable_animations) return;
-            const ms = scaled(WINDOW.resizeMs), mode = Clutter.AnimationMode.EASE_OUT_CUBIC;
+            // A window Guava is putting in place (a new one, an app tiled from the island) jumps there: no animation to fight
+            const quiet = quietResize.has(actor.meta_window);
+            const ms = quiet ? 1 : scaled(WINDOW.resizeMs), mode = Clutter.AnimationMode.EASE_OUT_CUBIC;
             retime(actor, ['scale-x', 'scale-y', 'translation-x', 'translation-y'], ms, mode);
             retime(info.clone, ['x', 'y', 'scale-x', 'scale-y', 'opacity'], ms, mode);
         });

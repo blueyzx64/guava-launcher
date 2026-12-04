@@ -196,7 +196,7 @@
 
 /* GNOME's calendar and notifications in the island's card */
 .datemenu-popover.guava-datemenu { border-radius: 28px; }
-.guava-datemenu .message-list { width: 19.5em; }
+.guava-datemenu .message-list { width: 22em; }
 .guava-datemenu .calendar .calendar-day { height: 2em; width: 2em; margin: 1px; font-size: 0.9em; }
 .guava-datemenu .calendar .calendar-day-heading { width: 2.2em; font-size: 0.8em; margin: 1px; padding: 0; }
 .guava-datemenu .datemenu-calendar-column { width: 15em; spacing: 6px; }

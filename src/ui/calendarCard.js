@@ -26,7 +26,7 @@ export class CalendarLend {
         const [, w] = a.get_preferred_width(-1), [, h] = a.get_preferred_height(w);
         // Compact, and never taller than the island's shape can draw with its shadow (PILL.surface.shapeH less the shadow's reach);
         // the notification list scrolls inside it
-        return {w: Math.ceil(Math.min(640, w + 28)), h: Math.ceil(Math.min(PILL.surface.shapeH - 48, h + 28 + 40))};
+        return {w: Math.ceil(Math.min(720, w + 28)), h: Math.ceil(Math.min(PILL.surface.shapeH - 48, h + 28 + 40))};
     }
 
     /** Takes the row out of GNOME's menu (set to today, as GNOME does when its menu opens); null when there is none. */

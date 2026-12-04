@@ -12,6 +12,7 @@ import {searchHeight} from '../model/panelSize.js';
 import {SEARCH_MODES, matchFiles, matchTools, rowActions, sectionTitle, webSearchUrl} from '../model/search.js';
 import {icon} from './icon.js';
 import {addAppMenu} from './appContextMenu.js';
+import {addDragToTile} from './appDragTile.js';
 import {appForUri} from './opening.js';
 import {recentFiles} from './recentFiles.js';
 import {cardHead, enters, hbox, iconButton, pressable, rowButton, text, vbox} from './widgets.js';
@@ -56,7 +57,10 @@ function resultRow(item, q, selected, onActivate, island = null) {
     box.add_child(nameLabel(item.name, q));
     box.add_child(text(item.kind ?? 'Action', {size: 11, color: KIND}));
     const row = rowButton({h: 44, radius: 14, child: box, name: item.name, selected, onClick: onActivate});
-    if (item.kind === 'App' && island) addAppMenu(row, item.id, island);
+    if (item.kind === 'App' && island) {
+        addAppMenu(row, item.id, island);
+        addDragToTile(row, item.id, island);
+    }
     return row;
 }
 
@@ -424,6 +428,7 @@ export function buildAppsPage({island, sz, services}) {
             cell.set_child(box);
             cell.connect('clicked', () => { island.collapse(); const running = app.running?.() ?? false; app.launch(); island.opening?.({name: app.name, gicon: app.gicon, running}); });
             addAppMenu(cell, app.id, island);
+            addDragToTile(cell, app.id, island);
             cells.push(cell);
             row.add_child(enters(cell, 'row', Math.min(30, grid.get_n_children() * COLS + row.get_n_children())));
         }

@@ -46,6 +46,11 @@
       <default>true</default>
       <summary>A window thrown sideways takes that half of the screen (experimental)</summary>
     </key>
+    <key name="new-window-size" type="s">
+      <choices><choice value="square"/><choice value="fill"/></choices>
+      <default>'square'</default>
+      <summary>How a new window opens: a centred square 70 % of the screen's height (square), or filling the screen (fill; the top bar hides over it when top-bar-autohide is on); windows that cannot resize keep their size</summary>
+    </key>
     <key name="panel-usage" type="s">
       <default>'{}'</default>
       <summary>How often each card is opened (decaying scores, used to prepare the likely ones ahead of time)</summary>

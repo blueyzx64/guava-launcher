@@ -13,8 +13,6 @@ Supports **GNOME 50 and 51**. Tested on Fedora 44.
 
 <img src="images/notifications.png" alt="The notifications and calendar card, opened from the time on the island">
 
-<img src="images/tiling.png" alt="Calculator dragged out of the search over the left half of the screen, the tile guide showing where it will open beside Text Editor">
-
 ## Features
 - **Island**: search, All apps, a calendar card, and live activities (media, timer, downloads, recording).
 - **Events**: notifications, volume, brightness, charging, network and more show on the island.

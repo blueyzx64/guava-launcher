@@ -19,13 +19,9 @@ const MOTION = Object.freeze({
 const scaled = ms => Math.round(ms * St.Settings.get().slow_down_factor);
 const OUT = Clutter.AnimationMode.EASE_OUT_QUAD;
 
-/** `w` takes `zone` of monitor `mon`: a half for left and right, maximised for top. */
+/** `w` takes the `zone` half of monitor `mon`. */
 function tile(w, zone, mon) {
     if (w.get_monitor() !== mon) w.move_to_monitor(mon);
-    if (zone === 'top') {
-        if (w.can_maximize()) w.maximize();
-        return;
-    }
     placeFrame(w, zoneRect(zone, Main.layoutManager.getWorkAreaForMonitor(mon)));
 }
 
@@ -54,10 +50,15 @@ function openTiled(app, zone, mon, island) {
     island.opening?.({name: app.get_name(), gicon: app.get_icon(), running});
 }
 
+// Keys that only modify another (a lone Shift does not end the drag; Super does, it opens the overview or the island)
+const MODIFIERS = new Set([Clutter.KEY_Shift_L, Clutter.KEY_Shift_R, Clutter.KEY_Control_L, Clutter.KEY_Control_R, Clutter.KEY_Alt_L,
+    Clutter.KEY_Alt_R, Clutter.KEY_Caps_Lock, Clutter.KEY_ISO_Level3_Shift]);
+
 /**
- * Lifting an app out of the island: its icon follows the pointer over the whole screen, GNOME's tile outline shows the half (or the
- * whole screen, at the top edge) the pointer is over, and letting go there opens the app in it. Escape or letting go elsewhere
- * puts it down. The island closes as the icon lifts out.
+ * Lifting an app out of the island: its icon follows the pointer over the whole screen, GNOME's tile outline shows the half of the
+ * screen the pointer is over (left or right of the middle), and letting go opens the app tiled there. Letting go over the top bar,
+ * Escape, or anything else that takes over the screen (Super, the overview, a screenshot, a system dialog, any other key) puts it
+ * down; a notification does not. Global shortcuts keep working during the drag. The island closes as the icon lifts out.
  */
 class TileDrag {
     constructor(app, island) {
@@ -74,13 +75,22 @@ class TileDrag {
         this._icon = new St.Icon({gicon: app.get_icon(), icon_size: s, width: s, height: s, reactive: false, opacity: 0, scale_x: 0.85, scale_y: 0.85});
         this._icon.set_pivot_point(0.5, 0.5);
         this._catcher.add_child(this._icon);
-        this._grab = Main.pushModal(this._catcher, {actionMode: Shell.ActionMode.POPUP});
+        // NORMAL, not POPUP: Super, Print and the other shortcuts still work, and each of them ends the drag
+        this._grab = Main.pushModal(this._catcher, {actionMode: Shell.ActionMode.NORMAL});
         this._catcher.connect('motion-event', (_a, e) => { this._move(...e.get_coords()); return Clutter.EVENT_STOP; });
         this._catcher.connect('button-release-event', () => { this._finish(true); return Clutter.EVENT_STOP; });
         this._catcher.connect('key-press-event', (_a, e) => {
-            if (e.get_key_symbol() === Clutter.KEY_Escape) this._finish(false);
-            return Clutter.EVENT_STOP;
+            if (MODIFIERS.has(e.get_key_symbol())) return Clutter.EVENT_PROPAGATE;
+            this._finish(false);
+            return Clutter.EVENT_PROPAGATE;
         });
+        const cancel = () => this._finish(false);
+        this._watch = [
+            [Main.overview, Main.overview.connect('showing', cancel)],
+            [Main.layoutManager, Main.layoutManager.connect('system-modal-opened', cancel)],
+            [global.display, global.display.connect('overlay-key', cancel)],
+        ];
+        if (Main.screenshotUI) this._watch.push([Main.screenshotUI, Main.screenshotUI.connect('screenshot-taken', cancel)]);
         this._move(...global.get_pointer());
         this._icon.ease({opacity: 255, scale_x: 1, scale_y: 1, duration: scaled(MOTION.fadeMs), mode: OUT});
         island.collapse();
@@ -91,14 +101,14 @@ class TileDrag {
         this._icon.set_position(Math.round(x - s / 2), Math.round(y - s / 2));
         const mon = global.display.get_current_monitor();
         const geo = Main.layoutManager.monitors[mon];
-        const zone = geo ? tileZone(x, y, geo) : null;
+        const zone = geo ? tileZone(x, y, geo, Main.layoutManager.getWorkAreaForMonitor(mon).y) : null;
         if (zone === this._zone && mon === this._mon) return;
         this._zone = zone;
         this._mon = mon;
         this._showPreview(zone ? zoneRect(zone, Main.layoutManager.getWorkAreaForMonitor(mon)) : null);
     }
 
-    /** The outline grows in from just inside the zone, then glides between zones; it fades when the pointer leaves the edges. */
+    /** The outline grows in from just inside the half, then glides between halves; it fades over the top bar. */
     _showPreview(r) {
         const p = this._preview, ms = scaled(MOTION.previewMs);
         p.remove_all_transitions();
@@ -119,6 +129,8 @@ class TileDrag {
     _finish(dropped) {
         if (this._done) return;
         this._done = true;
+        for (const [o, id] of this._watch ?? []) o.disconnect(id);
+        this._watch = null;
         if (this._grab) Main.popModal(this._grab);
         this._grab = null;
         const zone = dropped ? this._zone : null, mon = this._mon;
@@ -133,11 +145,13 @@ class TileDrag {
 }
 
 /**
- * Drag `actor` (an app's row or cell in the island) to a screen edge to open the app tiled there.
- * @param {Clutter.Actor} actor @param {string} appId @param {{collapse: () => void, launched?: () => void, opening?: (o) => void}} island
+ * Drag `actor` (an app's row or cell in the island) onto either half of a screen to open the app tiled there. Setting: drag-to-tile.
+ * @param {Clutter.Actor} actor @param {string} appId
+ * @param {{collapse: () => void, flag?: (k: string) => boolean, launched?: () => void, opening?: (o) => void}} island
  */
 export function addDragToTile(actor, appId, island) {
     const pan = new Clutter.PanGesture({min_n_points: 1, max_n_points: 1, begin_threshold: MOTION.startPx});
+    pan.connect('may-recognize', () => island.flag?.('drag-to-tile') ?? true);
     pan.connect('recognize', () => {
         const app = Shell.AppSystem.get_default().lookup_app(appId);
         if (app) new TileDrag(app, island);

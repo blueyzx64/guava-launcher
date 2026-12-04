@@ -47,9 +47,21 @@
       <summary>A window thrown sideways takes that half of the screen (experimental)</summary>
     </key>
     <key name="new-window-size" type="s">
-      <choices><choice value="square"/><choice value="fill"/></choices>
+      <choices><choice value="square"/><choice value="fill"/><choice value="app"/></choices>
       <default>'square'</default>
-      <summary>How a new window opens: a centred square 70 % of the screen's height (square), or filling the screen (fill; the top bar hides over it when top-bar-autohide is on); windows that cannot resize keep their size</summary>
+      <summary>How a new window opens, always centred: a square 70 % of the screen's height (square), filling the screen (fill; the top bar hides over it when top-bar-autohide is on), or the size the app asks for (app); windows that cannot resize keep their size</summary>
+    </key>
+    <key name="attention-brings-window" type="b">
+      <default>true</default>
+      <summary>A window asking for attention (a folder opened in the background) comes to your workspace and screen; off, its workspace is shown instead</summary>
+    </key>
+    <key name="drag-to-tile" type="b">
+      <default>true</default>
+      <summary>Drag an app out of search or All apps and drop it on the left or right half of a screen to open it tiled there</summary>
+    </key>
+    <key name="uninstall-command" type="b">
+      <default>true</default>
+      <summary>The app menu in search and All apps offers Copy Uninstall Command (dnf or rpm-ostree, Flatpak, AppImage)</summary>
     </key>
     <key name="panel-usage" type="s">
       <default>'{}'</default>

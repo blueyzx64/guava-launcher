@@ -7,7 +7,8 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 
 // The keys the page offers; Reset all puts these back (internal keys, such as what Guava lent from GNOME, are left alone)
 const KEYS = ['search-shortcut', 'overview-shortcut', 'paste-shortcut', 'desktop-shortcut', 'ocr-shortcut', 'super-opens-search',
-    'island-motion', 'new-window-size', 'throw-to-tile', 'maximized-workspace', 'window-controls', 'window-controls-side', 'top-bar-autohide', 'bar-overflow',
+    'drag-to-tile', 'uninstall-command', 'new-window-size', 'attention-brings-window', 'island-motion', 'throw-to-tile',
+    'maximized-workspace', 'window-controls', 'window-controls-side', 'top-bar-autohide', 'bar-overflow',
     'bar-tools', 'shake-to-find', 'caps-badge'];
 
 const TOOLS = [['picker', 'Colour picker', 'color-select-symbolic'], ['ruler', 'Screen ruler', 'guava-ruler-symbolic'],
@@ -119,6 +120,8 @@ export default class GuavaPreferences extends ExtensionPreferences {
 
         const search = this._group(page, 'Search', 'The island holds search and All apps, on the desktop and over the overview');
         this._toggle(search, 'super-opens-search', 'Super opens search', 'A lone Super press: search, then All apps, then closed');
+        this._toggle(search, 'drag-to-tile', 'Drag an app to tile it', 'Drop an app from search on the left or right half of the screen to open it there');
+        this._toggle(search, 'uninstall-command', 'Copy Uninstall Command', 'In the right-click menu of apps: a command to paste in a terminal (dnf, Flatpak, AppImage)');
 
         const keys = this._group(page, 'Shortcuts', 'Click a shortcut to record a new one');
         this._shortcut(keys, 'search-shortcut', 'Search', 'Steps through search and All apps, like Super');
@@ -132,8 +135,11 @@ export default class GuavaPreferences extends ExtensionPreferences {
     _windowsPage() {
         const page = this._page('Windows', 'focus-windows-symbolic');
         const open = this._group(page, 'New windows', 'New windows open in the middle of the screen');
-        this._choice(open, 'new-window-size', 'Size', 'Windows that cannot resize keep their own size; with the top bar set to hide, filled windows cover it too',
-            [['square', 'A square, 70 % of the screen height'], ['fill', 'Fill the screen']]);
+        this._choice(open, 'new-window-size', 'Size',
+            'Square: 70 % of the screen height. Fill: the top bar hides over it when set to. Fixed-size windows keep theirs',
+            [['square', 'Square'], ['fill', 'Fill the screen'], ['app', "App's own size"]]);
+        this._toggle(open, 'attention-brings-window', 'Windows asking for attention come to you',
+            'A folder opened in the background comes to your workspace and screen; off, its workspace is shown instead');
         const motion = this._group(page, 'Motion');
         this._choice(motion, 'island-motion', 'Show desktop', 'Minimised windows always go into the island and come back out by the magic lamp',
             [['lamp', 'Magic lamp'], ['flight', 'Fly into the hidden-windows card']]);

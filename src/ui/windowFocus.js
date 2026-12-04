@@ -100,10 +100,15 @@ export class WindowFocus {
         disposer.connect(global.display, 'window-demands-attention', (_d, w) => this._bring(w));
     }
 
-    /** A new window at the new-window size, centred in its monitor's work area; maximised, fullscreen and fixed-size ones keep theirs. */
+    /** A new window at the new-window size (square, fill or the app's own), centred in its monitor's work area; fixed-size ones keep theirs. */
     _place(w) {
         if (w.fullscreen) return;
-        if (this._settings.get_string('new-window-size') === 'fill') {
+        const size = this._settings.get_string('new-window-size');
+        if (size === 'app') {
+            this._centre(w);
+            return;
+        }
+        if (size === 'fill') {
             if (w.can_maximize()) { if (!maximized(w)) w.maximize(); } else this._centre(w);
             return;
         }
@@ -122,14 +127,16 @@ export class WindowFocus {
 
     /**
      * A window asking for attention comes to you: to the active workspace and the monitor the pointer is on, centred there, focused.
-     * A fullscreen window (or a maximised one with a workspace of its own) stays put and its workspace is shown instead.
+     * A fullscreen window (or a maximised one with a workspace of its own, or any with attention-brings-window off) stays put and its
+     * workspace is shown instead.
      */
     _bring(w) {
         if (!w || w.skip_taskbar || Main.overview.visible) return;
         const t = w.get_window_type();
         if (t !== Meta.WindowType.NORMAL && t !== Meta.WindowType.DIALOG && t !== Meta.WindowType.MODAL_DIALOG) return;
         const root = w.find_root_ancestor() ?? w;
-        const own = root.fullscreen || (maximized(root) && this._settings.get_boolean('maximized-workspace'));
+        const own = !this._settings.get_boolean('attention-brings-window') || root.fullscreen ||
+            (maximized(root) && this._settings.get_boolean('maximized-workspace'));
         if (!own) {
             const ws = global.workspace_manager.get_active_workspace();
             if (!root.is_on_all_workspaces() && root.get_workspace() !== ws) root.change_workspace(ws);

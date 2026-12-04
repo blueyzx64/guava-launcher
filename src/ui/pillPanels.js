@@ -605,6 +605,9 @@ export class PillPanels {
 
     toast(text) { this._services.toast?.(text); }
 
+    /** A switch from the extension's settings (on when there are none, as in tests). */
+    flag(key) { return this._settings?.get_boolean(key) ?? true; }
+
     opening(app) { this._services.opening?.(app); this.launched(); }
 
     launched() { if (this._inOverview && Main.overview.visible) Main.overview.hide(); }

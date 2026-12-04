@@ -78,6 +78,8 @@ function addUninstallItem(menu, app, island) {
     const facts = desktopFacts(app);
     if (!facts || !sourceOf(facts)) return;
     const item = new PopupMenu.PopupMenuItem('Copy Uninstall Command');
+    // The setting is read each time the menu opens (the menu itself lives as long as the island's page)
+    menu.connect('open-state-changed', (_m, open) => { if (open) item.visible = island.flag?.('uninstall-command') ?? true; });
     item.connect('activate', () => {
         const copy = cmd => {
             if (!cmd) { island.toast?.('No package found for this app'); return; }

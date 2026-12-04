@@ -57,7 +57,7 @@
     </key>
     <key name="drag-to-tile" type="b">
       <default>true</default>
-      <summary>Drag an app out of search or All apps and drop it on the left or right half of a screen to open it tiled there</summary>
+      <summary>Drag an app out of search or All apps and drop it on the left or right half of a screen to open it tiled there, or in the middle to open it maximised on a workspace of its own</summary>
     </key>
     <key name="uninstall-command" type="b">
       <default>true</default>

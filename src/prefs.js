@@ -120,7 +120,7 @@ export default class GuavaPreferences extends ExtensionPreferences {
 
         const search = this._group(page, 'Search', 'The island holds search and All apps, on the desktop and over the overview');
         this._toggle(search, 'super-opens-search', 'Super opens search', 'A lone Super press: search, then All apps, then closed');
-        this._toggle(search, 'drag-to-tile', 'Drag an app to tile it', 'Drop an app from search on the left or right half of the screen to open it there');
+        this._toggle(search, 'drag-to-tile', 'Drag an app to tile it', 'Drop an app from search on either half of the screen to tile it, or in the middle for a new workspace');
         this._toggle(search, 'uninstall-command', 'Copy Uninstall Command', 'In the right-click menu of apps: a command to paste in a terminal (dnf, Flatpak, AppImage)');
 
         const keys = this._group(page, 'Shortcuts', 'Click a shortcut to record a new one');

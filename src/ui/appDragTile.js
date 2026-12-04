@@ -6,7 +6,8 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {tileZone, zoneRect} from '../model/windowPlace.js';
-import {claimNextWindow, placeFrame} from './windowFocus.js';
+import {claimNextWindow, maximizeNew, placeFrame} from './windowFocus.js';
+import {giveOwnSpace} from './windowMotion.js';
 
 const MOTION = Object.freeze({
     startPx: 16, // the pointer moves this far with the button down before the icon lifts out
@@ -19,9 +20,13 @@ const MOTION = Object.freeze({
 const scaled = ms => Math.round(ms * St.Settings.get().slow_down_factor);
 const OUT = Clutter.AnimationMode.EASE_OUT_QUAD;
 
-/** `w` takes the `zone` half of monitor `mon`. */
+/** `w` takes the `zone` half of monitor `mon`, or for 'full' the whole screen on a workspace of its own. */
 function tile(w, zone, mon) {
     if (w.get_monitor() !== mon) w.move_to_monitor(mon);
+    if (zone === 'full') {
+        if (maximizeNew(w)) giveOwnSpace(w);
+        return;
+    }
     placeFrame(w, zoneRect(zone, Main.layoutManager.getWorkAreaForMonitor(mon)));
 }
 
@@ -55,8 +60,8 @@ const MODIFIERS = new Set([Clutter.KEY_Shift_L, Clutter.KEY_Shift_R, Clutter.KEY
     Clutter.KEY_Alt_R, Clutter.KEY_Caps_Lock, Clutter.KEY_ISO_Level3_Shift]);
 
 /**
- * Lifting an app out of the island: its icon follows the pointer over the whole screen, GNOME's tile outline shows the half of the
- * screen the pointer is over (left or right of the middle), and letting go opens the app tiled there. Letting go over the top bar,
+ * Lifting an app out of the island: its icon follows the pointer over the whole screen, GNOME's tile outline shows where it will go
+ * (the left or right half, or the whole screen from the middle strip, on a workspace of its own), and letting go opens it there. Letting go over the top bar,
  * Escape, or anything else that takes over the screen (Super, the overview, a screenshot, a system dialog, any other key) puts it
  * down; a notification does not. Global shortcuts keep working during the drag. The island closes as the icon lifts out.
  */
@@ -108,7 +113,7 @@ class TileDrag {
         this._showPreview(zone ? zoneRect(zone, Main.layoutManager.getWorkAreaForMonitor(mon)) : null);
     }
 
-    /** The outline grows in from just inside the half, then glides between halves; it fades over the top bar. */
+    /** The outline grows in from just inside the zone, then glides between zones; it fades over the top bar. */
     _showPreview(r) {
         const p = this._preview, ms = scaled(MOTION.previewMs);
         p.remove_all_transitions();
@@ -145,7 +150,8 @@ class TileDrag {
 }
 
 /**
- * Drag `actor` (an app's row or cell in the island) onto either half of a screen to open the app tiled there. Setting: drag-to-tile.
+ * Drag `actor` (an app's row or cell in the island) onto either half of a screen to open the app tiled there, or onto the middle for
+ * the whole screen on a new workspace. Setting: drag-to-tile.
  * @param {Clutter.Actor} actor @param {string} appId
  * @param {{collapse: () => void, flag?: (k: string) => boolean, launched?: () => void, opening?: (o) => void}} island
  */

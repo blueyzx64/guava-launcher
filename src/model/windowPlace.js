@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-/** Where windows go: the centred square a new window opens at, and the screen halves an app dragged out of the island tiles to. */
+/** Where windows go: the centred square a new window opens at, and the screen zones an app dragged out of the island tiles to. */
 
 export const SQUARE_OF_HEIGHT = 0.7; // a new window's side, as a share of the work area's height
+export const CENTRE_BAND = 0.18; // the middle strip that fills the screen, as a share of the monitor's width
 
 /** A square `ratio` of the work area's height (no wider than the area), centred in it. @param {{x, y, width, height}} area */
 export function squareRect(area, ratio = SQUARE_OF_HEIGHT) {
@@ -15,21 +16,24 @@ export function centred(area, w, h) {
 }
 
 /**
- * The half of its monitor the pointer is over: 'left' or 'right' of the middle, anywhere below `top` (the top bar's bottom edge; above
- * it is no zone, so a drop there puts the app back).
+ * Where on its monitor the pointer is: 'full' in the middle strip (top to bottom), else 'left' or 'right' of the middle; anywhere
+ * below `top` (the top bar's bottom edge; above it is no zone, so a drop there puts the app back).
  * @param {number} x @param {number} y @param {{x, y, width, height}} monitor the monitor's whole rectangle @param {number} [top]
  */
-export function tileZone(x, y, monitor, top = monitor.y) {
+export function tileZone(x, y, monitor, top = monitor.y, band = CENTRE_BAND) {
     if (y < top || x < monitor.x || x >= monitor.x + monitor.width) return null;
-    return x < monitor.x + monitor.width / 2 ? 'left' : 'right';
+    const mid = monitor.x + monitor.width / 2;
+    if (Math.abs(x - mid) < monitor.width * band / 2) return 'full';
+    return x < mid ? 'left' : 'right';
 }
 
-/** The half of the work area a zone gives a window. */
+/** The part of the work area a zone gives a window: a half, or all of it. */
 export function zoneRect(zone, area) {
     const half = Math.floor(area.width / 2);
     switch (zone) {
     case 'left': return {x: area.x, y: area.y, width: half, height: area.height};
     case 'right': return {x: area.x + area.width - half, y: area.y, width: half, height: area.height};
+    case 'full': return {x: area.x, y: area.y, width: area.width, height: area.height};
     default: return null;
     }
 }

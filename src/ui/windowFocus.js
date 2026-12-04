@@ -79,6 +79,14 @@ export function placeFrame(w, rect) {
  * its launcher, or one known under another id), the oldest claim if the window is its app's only one (a fresh launch, not a second
  * window of something already open).
  */
+/** `w` maximised; one not shown yet stays hidden until it is (see WindowFocus._hold). */
+export function maximizeNew(w) {
+    if (!w.can_maximize()) return false;
+    if (!maximized(w)) w.maximize();
+    if (!w.get_compositor_private()?.mapped) targets.set(w, 'max');
+    return true;
+}
+
 function takeClaim(w) {
     const now = GLib.get_monotonic_time();
     claims = claims.filter(c => c.until > now);
@@ -135,12 +143,7 @@ export class WindowFocus {
             return;
         }
         if (size === 'fill') {
-            if (w.can_maximize()) {
-                if (!maximized(w)) w.maximize();
-                if (!w.get_compositor_private()?.mapped) targets.set(w, 'max');
-            } else {
-                this._centre(w);
-            }
+            if (!maximizeNew(w)) this._centre(w);
             return;
         }
         // Every new window the same square, even one that remembers being maximised

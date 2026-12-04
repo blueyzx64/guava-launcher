@@ -96,8 +96,15 @@ const maximized = w => (typeof w.is_maximized === 'function' ? w.is_maximized() 
  * fullscreen window's workspace goes to the one that window came from. A window the user moves to a workspace themselves stays
  * wherever they put it, maximised or not: nothing moves it again.
  */
+let spacesNow = null;
+
+/** `w` gets a workspace of its own while it is maximised, whatever maximized-workspace says (an app dropped mid-screen from the island). */
+export function giveOwnSpace(w) { spacesNow?.giveSpace(w); }
+
 export class WindowSpaces {
     constructor({disposer, settings}) {
+        spacesNow = this;
+        disposer.add(() => { if (spacesNow === this) spacesNow = null; });
         this._d = disposer;
         this._settings = settings;
         this._wins = new Map(); // window -> {timer, origin, space}
@@ -122,6 +129,14 @@ export class WindowSpaces {
             this._redirects.clear();
             stopSlowdown();
         });
+    }
+
+    giveSpace(w) {
+        this._watch(w);
+        const s = this._wins.get(w);
+        if (!s) return;
+        s.forced = true;
+        this._changed(w);
     }
 
     /** The workspaces made for maximised or fullscreen windows. */
@@ -174,8 +189,10 @@ export class WindowSpaces {
             !x.is_on_all_workspaces() && (!primaryOnly || x.is_on_primary_monitor()));
     }
 
-    /** The window wants the screen to itself: fullscreen, or maximised while maximized-workspace is on. */
-    _wants(w) { return w.is_fullscreen() || (this._settings.get_boolean('maximized-workspace') && maximized(w)); }
+    /** The window wants the screen to itself: fullscreen, or maximised while maximized-workspace is on (or given a space of its own). */
+    _wants(w) {
+        return w.is_fullscreen() || (maximized(w) && (this._wins.get(w)?.forced || this._settings.get_boolean('maximized-workspace')));
+    }
 
     _changed(w) {
         const s = this._wins.get(w);
@@ -208,8 +225,9 @@ export class WindowSpaces {
     _isolate(w, s) {
         if (!this._wants(w) || s.placed || s.space || w.is_on_all_workspaces() || Main.overview.visible) return;
         const origin = w.get_workspace();
-        // Kiwi's rule: off the first workspace always (it stays clean), elsewhere only when the window has company
-        if (!origin || (origin.index() !== 0 && !this._company(origin, w).length)) return;
+        // Kiwi's rule: off the first workspace always (it stays clean), elsewhere only when the window has company; a window given a
+        // space of its own always moves
+        if (!origin || (!s.forced && origin.index() !== 0 && !this._company(origin, w).length)) return;
         const wm = global.workspace_manager;
         // The next workspace when it is empty (and not another window's), else a new one right after the origin
         const next = wm.get_workspace_by_index(origin.index() + 1);
@@ -226,6 +244,7 @@ export class WindowSpaces {
         if (this._wants(w)) return; // fullscreen again meanwhile: it stays
         const {origin, space} = s;
         s.origin = s.space = null;
+        s.forced = false;
         const onSpace = alive(space) && space.active;
         if (alive(origin)) {
             if (w.get_workspace() === space) this._move(w, origin);

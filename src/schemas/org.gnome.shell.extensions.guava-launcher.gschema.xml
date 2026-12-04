@@ -48,7 +48,7 @@
     </key>
     <key name="new-window-size" type="s">
       <choices><choice value="square"/><choice value="fill"/><choice value="app"/></choices>
-      <default>'square'</default>
+      <default>'app'</default>
       <summary>How a new window opens, always centred: a square 70 % of the screen's height (square), filling the screen (fill; the top bar hides over it when top-bar-autohide is on), or the size the app asks for (app); windows that cannot resize keep their size</summary>
     </key>
     <key name="attention-brings-window" type="b">

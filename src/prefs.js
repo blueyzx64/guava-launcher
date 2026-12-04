@@ -137,7 +137,7 @@ export default class GuavaPreferences extends ExtensionPreferences {
         const open = this._group(page, 'New windows', 'New windows open in the middle of the screen');
         this._choice(open, 'new-window-size', 'Size',
             'Square: 70 % of the screen height. Fill: the top bar hides over it when set to. Fixed-size windows keep theirs',
-            [['square', 'Square'], ['fill', 'Fill the screen'], ['app', "App's own size"]]);
+            [['app', "App's own size"], ['square', 'Square'], ['fill', 'Fill the screen']]);
         this._toggle(open, 'attention-brings-window', 'Windows asking for attention come to you',
             'A folder opened in the background comes to your workspace and screen; off, its workspace is shown instead');
         const motion = this._group(page, 'Motion');

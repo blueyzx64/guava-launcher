@@ -309,11 +309,6 @@
 .gl-glass.gl-light .gl-orb-time { color: #7a3d00; }
 /* GNOME's calendar and notification list, lent to the island */
 .gl-glass.gl-light .guava-datemenu StLabel, .gl-glass.gl-light .guava-datemenu StButton, .gl-glass.gl-light .guava-datemenu StIcon { color: #1c1c21; }
-.gl-glass.gl-light .guava-datemenu .calendar-day, .gl-glass.gl-light .guava-datemenu .events-button,
-.gl-glass.gl-light .guava-datemenu .world-clocks-button, .gl-glass.gl-light .guava-datemenu .weather-button,
-.gl-glass.gl-light .guava-datemenu .message, .gl-glass.gl-light .guava-datemenu .calendar-month-header StButton,
-.gl-glass.gl-light .guava-datemenu .calendar-month-header StLabel, .gl-glass.gl-light .guava-datemenu .calendar-day-heading { background-color: rgba(255, 255, 255, 0.22); }
-.gl-glass.gl-light .guava-datemenu .calendar .calendar-day.calendar-today { background-color: -st-accent-color; color: #ffffff; text-shadow: none; }
 /* What lies on the glass is glass too, a thin wash with a lit hairline (St takes one box-shadow) */
 .gl-glass .gl-btn-soft, .gl-glass .gl-pill, .gl-glass .gl-toggle, .gl-glass .gl-card-btn, .gl-glass .gl-peek-btn,
 .gl-glass .gl-card-cue, .gl-glass .gl-emoji-entry, .gl-glass .gl-emoji-tab:checked, .gl-glass .gl-row:hover,
@@ -342,3 +337,64 @@
 .gl-glass.gl-light .gl-bar .gl-peek-track { background-color: rgba(255, 255, 255, 0.22); }
 .gl-glass.gl-light .gl-bar .gl-peek-fill { background-color: #ffffff; }
 .gl-glass.gl-light .gl-bar .gl-peek-cue-sm { background-color: rgba(255, 255, 255, 0.14); box-shadow: none; }
+/* GNOME's calendar and notification list on the glass: the same washes and hairlines as Guava's own cards */
+.gl-glass .guava-datemenu .calendar .calendar-day,
+.gl-glass .guava-datemenu .calendar .calendar-day-heading,
+.gl-glass .guava-datemenu .calendar .calendar-month-header .pager-button,
+.gl-glass .guava-datemenu .calendar .calendar-month-header .calendar-month-label,
+.gl-glass .guava-datemenu .events-button,
+.gl-glass .guava-datemenu .world-clocks-button,
+.gl-glass .guava-datemenu .weather-button,
+.gl-glass .guava-datemenu .message,
+.gl-glass .guava-datemenu .message .notification-button,
+.gl-glass .guava-datemenu .message .message-header .message-close-button,
+.gl-glass .guava-datemenu .message .message-header .message-expand-button,
+.gl-glass .guava-datemenu .message-notification-group .message-collapse-button,
+.gl-glass .guava-datemenu .message-list-controls .button { background-color: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+.gl-glass .guava-datemenu .calendar .calendar-day:hover,
+.gl-glass .guava-datemenu .calendar .calendar-month-header .pager-button:hover,
+.gl-glass .guava-datemenu .events-button:hover,
+.gl-glass .guava-datemenu .world-clocks-button:hover,
+.gl-glass .guava-datemenu .weather-button:hover,
+.gl-glass .guava-datemenu .message:hover,
+.gl-glass .guava-datemenu .message .notification-button:hover,
+.gl-glass .guava-datemenu .message .message-header .message-close-button:hover,
+.gl-glass .guava-datemenu .message .message-header .message-expand-button:hover,
+.gl-glass .guava-datemenu .message-notification-group .message-collapse-button:hover,
+.gl-glass .guava-datemenu .message-list-controls .button:hover { background-color: rgba(255, 255, 255, 0.22); }
+.gl-glass .guava-datemenu .message:second-in-stack, .gl-glass .guava-datemenu .message:lower-in-stack { background-color: rgba(255, 255, 255, 0.07); }
+.gl-glass .guava-datemenu .calendar .calendar-day { color: #f8f8fa; }
+.gl-glass .guava-datemenu .calendar .calendar-day.calendar-other-month { color: rgba(248, 248, 250, 0.55); background-color: transparent; box-shadow: none; }
+.gl-glass .guava-datemenu .calendar .calendar-day:selected { background-color: rgba(255, 255, 255, 0.22); box-shadow: inset 0 0 0 2px #f8f8fa; }
+.gl-glass .guava-datemenu .calendar .calendar-day.calendar-today { background-color: -st-accent-color; color: #ffffff; text-shadow: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
+.gl-glass.gl-light .guava-datemenu .calendar .calendar-day,
+.gl-glass.gl-light .guava-datemenu .calendar .calendar-day-heading,
+.gl-glass.gl-light .guava-datemenu .calendar .calendar-month-header .pager-button,
+.gl-glass.gl-light .guava-datemenu .calendar .calendar-month-header .calendar-month-label,
+.gl-glass.gl-light .guava-datemenu .events-button,
+.gl-glass.gl-light .guava-datemenu .world-clocks-button,
+.gl-glass.gl-light .guava-datemenu .weather-button,
+.gl-glass.gl-light .guava-datemenu .message,
+.gl-glass.gl-light .guava-datemenu .message .notification-button,
+.gl-glass.gl-light .guava-datemenu .message .message-header .message-close-button,
+.gl-glass.gl-light .guava-datemenu .message .message-header .message-expand-button,
+.gl-glass.gl-light .guava-datemenu .message-notification-group .message-collapse-button,
+.gl-glass.gl-light .guava-datemenu .message-list-controls .button { background-color: rgba(255, 255, 255, 0.22); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55); }
+.gl-glass.gl-light .guava-datemenu .calendar .calendar-day:hover,
+.gl-glass.gl-light .guava-datemenu .calendar .calendar-month-header .pager-button:hover,
+.gl-glass.gl-light .guava-datemenu .events-button:hover,
+.gl-glass.gl-light .guava-datemenu .world-clocks-button:hover,
+.gl-glass.gl-light .guava-datemenu .weather-button:hover,
+.gl-glass.gl-light .guava-datemenu .message:hover,
+.gl-glass.gl-light .guava-datemenu .message .notification-button:hover,
+.gl-glass.gl-light .guava-datemenu .message .message-header .message-close-button:hover,
+.gl-glass.gl-light .guava-datemenu .message .message-header .message-expand-button:hover,
+.gl-glass.gl-light .guava-datemenu .message-notification-group .message-collapse-button:hover,
+.gl-glass.gl-light .guava-datemenu .message-list-controls .button:hover { background-color: rgba(255, 255, 255, 0.4); }
+.gl-glass.gl-light .guava-datemenu .message:second-in-stack, .gl-glass.gl-light .guava-datemenu .message:lower-in-stack { background-color: rgba(255, 255, 255, 0.14); }
+.gl-glass.gl-light .guava-datemenu .calendar .calendar-day { color: #1c1c21; }
+.gl-glass.gl-light .guava-datemenu .calendar .calendar-day.calendar-other-month { color: rgba(28, 28, 33, 0.55); background-color: transparent; box-shadow: none; }
+.gl-glass.gl-light .guava-datemenu .calendar .calendar-day:selected { background-color: rgba(255, 255, 255, 0.4); box-shadow: inset 0 0 0 2px #1c1c21; }
+.gl-glass.gl-light .guava-datemenu .calendar .calendar-day.calendar-today { background-color: -st-accent-color; color: #ffffff; text-shadow: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
+.gl-glass .guava-datemenu .datemenu-today-button StLabel { color: #f8f8fa; }
+.gl-glass.gl-light .guava-datemenu .datemenu-today-button StLabel { color: #1c1c21; }

@@ -78,6 +78,15 @@ if (cover > 0.0) {
     g = mix(g, vec3(sharpAt(p + off * 1.015).r, sharpAt(p + off).g, sharpAt(p + off * 0.985).b), u * u * mix(0.5, 0.8, u_light));
     g = body(g, p + off, t);
     g = min(edge(g, d, n, env, 0.0), 1.0);
+    // At bar height there is nothing behind to bend: the light on the glass itself shows what it is, a gloss over the upper
+    // half and a glow gathered along the bottom
+    float slim = 1.0 - smoothstep(17.0, 36.0, u_rect.w);
+    if (slim > 0.0) {
+        float down = clamp((p.y - u_rect.y + u_rect.w) / max(2.0 * u_rect.w, 1.0), 0.0, 1.0);
+        float gloss = (1.0 - smoothstep(0.08, 0.52, down)) * smoothstep(0.5, 3.0, -d);
+        float pool = smoothstep(0.52, 1.0, down) * (1.0 - smoothstep(1.0, 9.0, -d));
+        g = mix(g, vec3(1.0), slim * min(0.17 * gloss + 0.22 * pool, 0.3));
+    }
 }
 vec4 full = vec4(g * cover, cover + (1.0 - cover) * dark);
 if (u_outline > 0.004) full = mix(full, outline(d, cover), u_outline);

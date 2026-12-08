@@ -18,7 +18,7 @@ export class IslandRest {
         this._s = surface;
         this._clock = new GnomeDesktop.WallClock({time_only: true});
         this._time = new St.Label({style_class: 'gl-rest-time', y_align: Clutter.ActorAlign.CENTER});
-        this.timeButton = new St.Button({style_class: 'gl-rest-time-btn', reactive: true, can_focus: false, track_hover: true,
+        this.timeButton = new St.Button({style_class: 'gl-rest-time-btn gl-bar', reactive: true, can_focus: false, track_hover: true,
             accessible_name: 'Calendar and notifications', child: this._time, opacity: 0, translation_y: PARK, height: R.timeH});
         this.timeButton.set_pivot_point(0.5, 0.5);
         this._timeId = this.timeButton.connect('clicked', () => onTime());
@@ -26,7 +26,7 @@ export class IslandRest {
         syncTime();
         this._clockId = this._clock.connect('notify::clock', syncTime);
 
-        this._field = new St.BoxLayout({style_class: 'gl-field-row', reactive: false, opacity: 0, translation_y: PARK});
+        this._field = new St.BoxLayout({style_class: 'gl-field-row gl-bar', reactive: false, opacity: 0, translation_y: PARK});
         this._field.set_pivot_point(0.5, 0.5);
         this._field.add_child(new St.Icon({icon_name: 'system-search-symbolic', icon_size: R.glyph, style_class: 'gl-field-icon', y_align: Clutter.ActorAlign.CENTER}));
         this._field.add_child(new St.Label({text: 'Search', style_class: 'gl-field-text', y_align: Clutter.ActorAlign.CENTER}));

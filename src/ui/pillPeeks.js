@@ -174,7 +174,7 @@ export class PeekViews {
     // ---- level OSD: icon, bar (or three segments for the keyboard light), number ----
     _osd() {
         const {w, h} = PILL.size.osd;
-        const actor = box('gl-peek-row', w, h);
+        const actor = box('gl-peek-row gl-bar', w, h);
         const ic = new St.Icon({icon_size: 16, style_class: 'gl-peek-icon'});
         ic.set_pivot_point(0.5, 0.5);
         actor.add_child(new St.Bin({width: 20, y_align: CENTER, child: ic}));
@@ -205,10 +205,10 @@ export class PeekViews {
     // ---- status: glyph, text, optional right-hand value; as wide as its text ----
     _status() {
         const {w, h} = PILL.size.status;
-        const actor = box('gl-peek-row', w, h);
+        const actor = box('gl-peek-row gl-bar', w, h);
         const slot = new St.Widget({width: 20, height: 20, y_align: CENTER});
         const glyphs = new Map(STATUS_GLYPHS.map(g => {
-            const a = icon(g, {size: 16});
+            const a = icon(g, {size: 16, color: '#ffffff'});
             a.set_position(2, 2);
             a.visible = false;
             slot.add_child(a);
@@ -228,7 +228,7 @@ export class PeekViews {
         v.update = ev => {
             const g = ev.gicon ? appIcon : glyphs.get(ev.icon) ?? glyphs.get('check');
             if (shown !== g) { if (shown) shown.visible = false; g.visible = true; shown = g; }
-            if (g === appIcon) { if (appIcon.gicon !== ev.gicon) appIcon.gicon = ev.gicon; } else g.setColor(ev.tint ?? '#f4f6f8');
+            if (g === appIcon) { if (appIcon.gicon !== ev.gicon) appIcon.gicon = ev.gicon; } else g.setColor(ev.tint ?? '#ffffff');
             text.text = ev.text ?? '';
             right.text = ev.right ?? '';
             right.visible = Boolean(ev.right);
@@ -328,9 +328,9 @@ export class PeekViews {
     // ---- copy: a glyph or the picture's thumbnail, "Copied" and what was, round buttons ----
     _copy() {
         const {w, h} = PILL.size.copy;
-        const actor = box('gl-peek-row', w, h);
+        const actor = box('gl-peek-row gl-bar', w, h);
         const slot = new St.Widget({width: 20, height: 20, y_align: CENTER, layout_manager: new Clutter.BinLayout()});
-        const glyph = icon('clipboard', {size: 16, color: '#f4f6f8', x_align: CENTER, y_align: CENTER});
+        const glyph = icon('clipboard', {size: 16, color: '#ffffff', x_align: CENTER, y_align: CENTER});
         const thumb = new St.Widget({width: 20, height: 20, visible: false});
         slot.add_child(glyph);
         slot.add_child(thumb);
@@ -346,7 +346,7 @@ export class PeekViews {
         const btns = [0, 1].map(i => {
             // 20 px: as large as the 26 px pill allows
             const b = new St.Button({style_class: 'gl-peek-cue gl-peek-cue-sm', can_focus: false, reactive: true, width: 20, height: 20,
-                child: icon('check', {size: 12, x_align: CENTER, y_align: CENTER})});
+                child: icon('check', {size: 12, color: '#ffffff', x_align: CENTER, y_align: CENTER})});
             this.buttons.push(b);
             b.connect('clicked', () => this._cb.onCue?.(i));
             b.connect('notify::hover', () => hint());
@@ -368,7 +368,7 @@ export class PeekViews {
                 setStyle(thumb, 'background-color: rgba(255,255,255,0.10); border-radius: 5px;');
                 setPicture(thumb, GLib.filename_to_uri(ev.thumb, null), {w: 20, h: 20, radius: 5});
             }
-            else { glyph.setGlyph(THEME_ICONS[ev.icon] ? ev.icon : 'clipboard'); glyph.setColor(ev.tint ?? '#f4f6f8'); }
+            else { glyph.setGlyph(THEME_ICONS[ev.icon] ? ev.icon : 'clipboard'); glyph.setColor(ev.tint ?? '#ffffff'); }
             title.text = ev.title ?? 'Copied';
             bodyText = ev.body ?? '';
             const acts = (ev.actions ?? []).slice(0, btns.length);

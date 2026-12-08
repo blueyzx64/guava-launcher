@@ -77,7 +77,7 @@ export class PillSurface {
         if (this.glass) {
             this.frame.add_style_class_name('gl-glass');
             if (this.glass === 'light') this.frame.add_style_class_name('gl-light');
-            this.shape.setFloat('u_light', this.glass === 'light' ? 1 : 0);
+            this.shape.setFloat('u_light', 0);
         }
         this.hit = new St.Button({name: 'guava-pill-hit', reactive: true, track_hover: true, can_focus: false});
         // Prebuilt peek views live here, above the hit area so an alert's buttons can be clicked; the layer itself takes no input
@@ -250,6 +250,8 @@ export class PillSurface {
         const g = smooth(34, 72, v.h), F = PILL.fill;
         fx.setFloat('u_fill', ...F.rest.map((c, i) => (c + (F.open[i] - c) * g) / 255));
         fx.setFloat('u_shadow', smooth(40, 120, v.h));
+        // Light glass is for what grows out over the desktop; at bar height there is only the black bar behind (dark material)
+        if (this.glass) fx.setFloat('u_light', this.glass === 'light' ? smooth(34, 72, v.h) : 0);
         // The rest look over a window (ol, hover gives the glass back), slid up out of the screen after a right click (tk)
         const ol = Math.min(1, Math.max(0, v.ol)) * (1 - Math.min(1, Math.max(0, v.hov)));
         fx.setFloat('u_outline', this._lookKind === 'outline' ? ol : 0);

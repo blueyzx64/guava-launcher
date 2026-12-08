@@ -335,3 +335,10 @@
 .gl-glass.gl-light .gl-toggle:checked { background-color: rgba(120, 170, 255, 0.8); }
 .gl-glass.gl-light .gl-peek-track, .gl-glass.gl-light .gl-card-track { background-color: rgba(0, 0, 0, 0.2); }
 .gl-glass.gl-light .gl-peek-fill, .gl-glass.gl-light .gl-card-fill { background-color: #1c1c21; }
+/* At bar height the island and its circles lie on the black bar: light ink there in both styles */
+.gl-glass.gl-light .gl-bar StLabel, .gl-glass.gl-light .gl-bar StIcon, .gl-glass.gl-light .gl-orb StLabel.gl-orb-time {
+    color: #f8f8fa; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.gl-glass.gl-light .gl-bar .gl-peek-track { background-color: rgba(255, 255, 255, 0.22); }
+.gl-glass.gl-light .gl-bar .gl-peek-fill { background-color: #ffffff; }
+.gl-glass.gl-light .gl-bar .gl-peek-cue-sm { background-color: rgba(255, 255, 255, 0.14); box-shadow: none; }

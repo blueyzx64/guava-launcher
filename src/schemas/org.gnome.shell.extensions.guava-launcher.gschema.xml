@@ -107,8 +107,8 @@
       <summary>Recently used emoji, newest first</summary>
     </key>
     <key name="liquid-glass" type="b">
-      <default>false</default>
-      <summary>Liquid glass on the island, its cards and notifications (experimental)</summary>
+      <default>true</default>
+      <summary>Liquid glass on the island, the top bar, menus, dialogs and pop-ups</summary>
     </key>
     <key name="screen-ruler" type="b">
       <default>false</default>

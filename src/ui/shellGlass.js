@@ -1,4 +1,6 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as CloseDialog from 'resource:///org/gnome/shell/ui/closeDialog.js';
+import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
@@ -26,6 +28,15 @@ export class ShellGlass {
         this._inj = new InjectionManager();
         this._dress(Main.panel, {bar: true});
         this._menus();
+        this._dialogs();
+    }
+
+    /** Dialogs and prompts: appearance only, nothing touches their entries or signals. */
+    _dialogs() {
+        // Log out, passwords (polkit, keyring, network, disk), permissions, Run a command... are all ModalDialogs
+        this._after(ModalDialog.ModalDialog.prototype, 'open', d => this._dress(d.dialogLayout._dialog));
+        // "App is not responding" is a bare Dialog in the window's own actor
+        this._after(CloseDialog.CloseDialog.prototype, '_initDialog', d => this._dress(d._dialog?._dialog));
     }
 
     /** Every popup menu (indicators, quick settings, desktop, window, app and text field menus) passes through PopupMenu.open. */

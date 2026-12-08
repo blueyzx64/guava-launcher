@@ -442,7 +442,7 @@
 #panel.gl-glass.gl-light .gl-controls-button:hover { background-color: rgba(0, 0, 0, 0.1); }
 /* GNOME's menus, dialogs and pop-ups on glass (ui/shellGlass.js): their fills go, text takes the two inks, and what lies on them is a
    wash with a lit hairline. Switched-on and default controls keep GNOME's accent */
-.gl-shell.gl-glass.popup-menu-content, .gl-shell.gl-glass.quick-toggle-menu {
+.gl-shell.gl-glass.popup-menu-content, .gl-shell.gl-glass.quick-toggle-menu, .gl-shell.gl-glass.modal-dialog {
     background-color: transparent; background-gradient-direction: none; border-color: transparent; box-shadow: none; color: #f8f8fa;
 }
 .gl-shell.gl-glass.gl-light StLabel, .gl-shell.gl-glass.gl-light StIcon, .gl-shell.gl-glass.gl-light StEntry,
@@ -471,3 +471,18 @@
 .gl-shell.gl-glass.gl-light .popup-menu-item:checked, .gl-shell.gl-glass.gl-light .popup-menu-item:active { background-color: rgba(255, 255, 255, 0.4); }
 .gl-shell.gl-glass.gl-light .quick-slider .icon-button { background-color: transparent; }
 .gl-shell.gl-glass.gl-light .quick-slider .icon-button:hover { background-color: rgba(255, 255, 255, 0.4); }
+/* dialogs: buttons, entries and lists */
+.gl-shell.gl-glass .modal-dialog-button-box .modal-dialog-button, .gl-shell.gl-glass StEntry, .gl-shell.gl-glass .dialog-list-box,
+.gl-shell.gl-glass .dialog-list-scrollview {
+    background-color: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+.gl-shell.gl-glass.gl-light .modal-dialog-button-box .modal-dialog-button, .gl-shell.gl-glass.gl-light StEntry,
+.gl-shell.gl-glass.gl-light .dialog-list-box, .gl-shell.gl-glass.gl-light .dialog-list-scrollview {
+    background-color: rgba(255, 255, 255, 0.3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+.gl-shell.gl-glass .modal-dialog-button-box .modal-dialog-button:hover { background-color: rgba(255, 255, 255, 0.26); }
+.gl-shell.gl-glass.gl-light .modal-dialog-button-box .modal-dialog-button:hover { background-color: rgba(255, 255, 255, 0.45); }
+.gl-shell.gl-glass .modal-dialog-button-box .modal-dialog-button:focus, .gl-shell.gl-glass StEntry:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
+.gl-shell.gl-glass .modal-dialog-button-box .modal-dialog-button:insensitive { background-color: rgba(255, 255, 255, 0.07); }
+.gl-shell.gl-glass.gl-light .modal-dialog-button-box .modal-dialog-button:insensitive,
+.gl-shell.gl-glass.gl-light .modal-dialog-button-box .modal-dialog-button:insensitive StLabel { color: rgba(28, 28, 33, 0.5); }

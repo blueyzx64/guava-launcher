@@ -191,8 +191,10 @@ export default class GuavaPreferences extends ExtensionPreferences {
             'input-keyboard-symbolic');
         this._toggle(g, 'battery-countdown', 'Battery countdown', 'A warning with a sound for the last minute of battery, then a timer on the island',
             'battery-caution-symbolic');
-        this._toggle(g, 'liquid-glass', 'Liquid glass (experimental)', 'The island, its cards and notifications show what is behind them',
-            'weather-fog-symbolic');
+        const others = new Gio.Settings({schema_id: 'org.gnome.shell'}).get_strv('enabled-extensions').some(u => /blur-my-shell|liquid-glass/.test(u));
+        this._toggle(g, 'liquid-glass', 'Liquid glass', others
+            ? 'Another blur or glass extension is on: Guava keeps its glass to the island and leaves the rest to it'
+            : 'The island, top bar, menus, dialogs and pop-ups show what is behind them; solid with high contrast', 'weather-fog-symbolic');
         this._toggle(g, 'screen-ruler', 'Screen ruler (experimental)', 'Measure what is on screen, from search or the top bar',
             'guava-ruler-symbolic');
         return page;

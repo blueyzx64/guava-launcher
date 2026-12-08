@@ -16,6 +16,7 @@ import {InjectionManager} from 'resource:///org/gnome/shell/extensions/extension
 import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
 
 import {LensEffect, setGlass} from './glass/glassView.js';
+import {flexOn, materialize, settle} from './glass/motion.js';
 
 const descendants = (actor, cls) => actor.get_children().flatMap(c => [...c.has_style_class_name?.(cls) ? [c] : [], ...descendants(c, cls)]);
 
@@ -36,6 +37,7 @@ export class ShellGlass {
         this._mode = mode;
         this._dressed = new Map();
         this._lenses = new Map(); // keyboard key -> its lens // actor -> its destroy handler
+        this._flexed = new Map(); // surface whose buttons give under a press -> its undo
         this._inj = new InjectionManager();
         this._signals = [];
         // For what GNOME draws without a widget of its own to dress (the keyboard's extra keys)
@@ -69,9 +71,19 @@ export class ShellGlass {
     _popups() {
         // Alt+Tab, Ctrl+Alt+Tab, Super+P: dressed before show(), which ends (and destroys the popup) when the keys are already up
         this._before(SwitcherPopup.SwitcherPopup.prototype, 'show', p => this._dress(p._switcherList));
-        this._after(OsdWindow.OsdWindow.prototype, 'show', osd => this._dress(osd._hbox));
+        this._after(OsdWindow.OsdWindow.prototype, 'show', (osd, wasUp) => {
+            this._dress(osd._hbox);
+            if (!wasUp) materialize(osd._hbox, [0.5, 1]);
+        }, osd => osd.visible);
+        // The switcher only appears after GNOME's delay
+        this._after(SwitcherPopup.SwitcherPopup.prototype, '_showImmediately', (p, wasUp) => {
+            if (!wasUp && p.opacity) materialize(p._switcherList);
+        }, p => p.opacity > 0);
         this._after(OsdMonitorLabeler.OsdMonitorLabeler.prototype, 'show', l => { for (const o of l._osdLabels) this._dress(o._label); });
-        this._after(MessageTray.MessageTray.prototype, '_showNotification', tray => this._dress(tray._banner));
+        this._after(MessageTray.MessageTray.prototype, '_showNotification', tray => {
+            this._dress(tray._banner);
+            materialize(tray._banner, [0.5, 0]);
+        });
         this._after(IbusCandidatePopup.CandidatePopup.prototype, '_updateVisibility', p => this._dress(p.bin.get_child()));
         this._after(Keyboard.KeyboardManager.prototype, 'open', k => this._keyboard(k.keyboardActor));
         const shot = Main.screenshotUI;
@@ -84,35 +96,57 @@ export class ShellGlass {
     /** Dialogs and prompts: appearance only, nothing touches their entries or signals. */
     _dialogs() {
         // Log out, passwords (polkit, keyring, network, disk), permissions, Run a command... are all ModalDialogs
-        this._after(ModalDialog.ModalDialog.prototype, 'open', d => this._dress(d.dialogLayout._dialog));
+        this._after(ModalDialog.ModalDialog.prototype, 'open', (d, wasUp) => {
+            this._dress(d.dialogLayout._dialog);
+            this._flex(d.dialogLayout._dialog);
+            if (!wasUp) materialize(d.dialogLayout._dialog);
+        }, d => d.state === ModalDialog.State.OPENED || d.state === ModalDialog.State.OPENING);
         // "App is not responding" is a bare Dialog in the window's own actor
         this._after(CloseDialog.CloseDialog.prototype, '_initDialog', d => this._dress(d._dialog?._dialog));
     }
 
     /** Every popup menu (indicators, quick settings, desktop, window, app and text field menus) passes through PopupMenu.open. */
     _menus() {
-        this._after(PopupMenu.PopupMenu.prototype, 'open', menu => {
+        this._after(PopupMenu.PopupMenu.prototype, 'open', (menu, wasOpen) => {
             // GNOME's calendar menu is lent to the island, which is glass already
             if (menu.box.has_style_class_name('guava-datemenu')) return;
             this._dress(menu.box);
+            this._flex(menu.box);
+            // It grows out of the side its button is on
+            if (!wasOpen && menu.isOpen) {
+                const [x] = menu.sourceActor.get_transformed_position(), at = x / global.stage.width;
+                materialize(menu.box, [at > 0.66 ? 1 : at < 0.33 ? 0 : 0.5, 0]);
+            }
             // Quick settings' pages (network, power...) open over its tiles, each a card of its own
-            if (menu === Main.panel.statusArea.quickSettings?.menu) for (const a of descendants(menu.actor, 'quick-toggle-menu')) this._dress(a);
-        });
+            if (menu !== Main.panel.statusArea.quickSettings?.menu) return;
+            for (const a of descendants(menu.actor, 'quick-toggle-menu')) {
+                this._dress(a);
+                this._flex(a);
+            }
+        }, menu => menu.isOpen);
+    }
+
+    _flex(actor) {
+        if (this._dressed.has(actor) && !this._flexed.has(actor)) this._flexed.set(actor, flexOn(actor));
     }
 
     _dress(actor, options) {
         if (!actor || this._dressed.has(actor)) return;
         setGlass(actor, this._mode, options);
         actor.add_style_class_name('gl-shell');
-        this._dressed.set(actor, actor.connect('destroy', () => this._dressed.delete(actor)));
+        this._dressed.set(actor, actor.connect('destroy', () => {
+            this._dressed.delete(actor);
+            this._flexed.delete(actor);
+        }));
     }
 
-    /** After `proto[name]` runs, `fn(instance)`. A method a later GNOME no longer has is skipped. */
-    _after(proto, name, fn) {
+    /** After `proto[name]` runs, `fn(instance, before(instance) from ahead of it)`. A method a later GNOME no longer has is skipped. */
+    _after(proto, name, fn, before = () => undefined) {
         if (typeof proto?.[name] !== 'function') return;
         this._inj.overrideMethod(proto, name, orig => function (...args) {
+            const was = before(this);
             const result = orig.apply(this, args);
-            fn(this);
+            fn(this, was);
             return result;
         });
     }
@@ -165,8 +199,11 @@ export class ShellGlass {
         for (const a of this._dressed.keys()) a.disconnectObject(this);
         for (const [object, id] of this._signals) object.disconnect(id);
         this._signals = [];
+        for (const undo of this._flexed.values()) undo();
+        this._flexed.clear();
         for (const [actor, id] of this._dressed) {
             actor.disconnect(id);
+            settle(actor);
             actor.remove_style_class_name('gl-shell');
             setGlass(actor, null);
         }

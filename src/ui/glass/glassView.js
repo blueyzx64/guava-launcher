@@ -188,9 +188,12 @@ const CaptureEffect = GObject.registerClass({GTypeName: 'GuavaGlassEffect'}, cla
         const x = Math.floor(Math.min(...xs) + 1e-3), y = Math.floor(Math.min(...ys) + 1e-3);
         const w = Math.max(1, Math.ceil(Math.max(...xs) - 1e-3) - x), h = Math.max(1, Math.ceil(Math.max(...ys) - 1e-3) - y);
         if (![x, y, w, h].every(Number.isFinite)) return null;
+        // Only the part on screen is copied and drawn: rows past an edge (the bar sliding away) would keep what was copied before
         const sx = Math.max(0, x), sy = Math.max(0, y);
-        const cw = Math.max(0, Math.min(w - (sx - x), fb.get_width() - sx)), ch = Math.max(0, Math.min(h - (sy - y), fb.get_height() - sy));
-        return {x, y, w, h, sx, sy, dx: sx - x, dy: sy - y, cw, ch, L, sc};
+        const cw = Math.min(x + w, fb.get_width()) - sx, ch = Math.min(y + h, fb.get_height()) - sy;
+        if (cw < 1 || ch < 1) return null;
+        const vis = cw === w && ch === h ? [rx, ry, rw, rh] : [rx + (sx - x) / (sc * kx), ry + (sy - y) / (sc * ky), cw / (sc * kx), ch / (sc * ky)];
+        return {sx, sy, cw, ch, vis, L, sc};
     }
 
     /** The rectangles of the copy this frame repaints (the rest of the view still shows the last frame, with this glass on it). */
@@ -219,17 +222,18 @@ const CaptureEffect = GObject.registerClass({GTypeName: 'GuavaGlassEffect'}, cla
         const region = this._v.region ?? [0, 0, actor.width, actor.height];
         if (region[2] >= 1 && region[3] >= 1 && view && !actor.is_in_clone_paint()) {
             const g = this._geometry(actor, view, region);
-            if (g && g.cw > 0 && g.ch > 0) {
+            if (g) {
                 const fb = view.get_framebuffer();
-                this._ensure(fb.get_context(), g.w, g.h);
+                this._vis = g.vis;
+                this._ensure(fb.get_context(), g.cw, g.ch);
                 const {rects, whole} = this._ready ? this._damage(ctx, g) : {rects: [{x: g.sx, y: g.sy, w: g.cw, h: g.ch}], whole: true};
-                for (const r of rects) blitFb(fb, this._cap.fb, r.x, r.y, g.dx + r.x - g.sx, g.dy + r.y - g.sy, r.w, r.h);
+                for (const r of rects) blitFb(fb, this._cap.fb, r.x, r.y, r.x - g.sx, r.y - g.sy, r.w, r.h);
                 if (rects.length) this._blur(node);
                 this._ready = true;
                 if (rects.length && !whole && paintSerial !== quietSerial) redrawOver(actor);
             }
         }
-        if (this._ready) this._output(node, region);
+        if (this._ready) this._output(node, this._vis);
         node.add_child(new Clutter.ActorNode(actor, -1));
     }
 
@@ -258,6 +262,7 @@ const CaptureEffect = GObject.registerClass({GTypeName: 'GuavaGlassEffect'}, cla
                 [actor.width / 2, (actor.height - m) / 2, actor.width / 2 + m, (actor.height + m) / 2]);
             set1(o, 'u_r', Math.min(actor.get_theme_node().get_border_radius(St.Corner.TOPLEFT), actor.width / 2, actor.height / 2));
         }
+        if (this._v.dressed) set1(o, 'u_gel', this._v.gel ?? 1);
         set1(o, 'u_w', w);
         set1(o, 'u_h', h);
         o.set_uniform_float(o.get_uniform_location('u_org'), 2, 1, [x, y]);
@@ -278,7 +283,7 @@ const CaptureEffect = GObject.registerClass({GTypeName: 'GuavaGlassEffect'}, cla
 export const GlassView = GObject.registerClass({GTypeName: 'GuavaGlassView'}, class GlassView extends Clutter.Actor {
     _init(props = {}) {
         super._init({reactive: false, ...props});
-        this._u = new Map([['u_flat', [0]], ['u_lens', [0]], ['u_bar', [0]]]);
+        this._u = new Map([['u_flat', [0]], ['u_lens', [0]], ['u_bar', [0]], ['u_gel', [1]]]);
         this.region = null;
         this._fx = new CaptureEffect(this);
         this.add_effect(this._fx);
@@ -326,7 +331,7 @@ const dressed = new WeakMap(); // widget -> {mode, effect, id}
 // Every uniform of the shader is given: one left alone can keep what another glass last set in the shared program
 function uniforms(p, mode, bar, lens) {
     const floats = [['u_light', mode === 'light' ? 1 : 0], ['u_scale', 1], ['u_flat', 1], ['u_lens', lens ? 1 : 0], ['u_bar', bar ? 1 : 0],
-        ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0]];
+        ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0], ['u_gel', 1]];
     for (const [name, v] of floats) set1(p, name, v);
     for (const name of ['u_orbL', 'u_orbR', 'u_caps', 'u_desk', 'u_ghost']) p.set_uniform_float(p.get_uniform_location(name), 4, 1, OFF);
 }
@@ -361,9 +366,9 @@ export const LensEffect = GObject.registerClass({GTypeName: 'GuavaLensEffect'}, 
             }
             uniforms(this._out, this._mode, false, false);
         }
-        const o = this._out, [w, h] = [actor.width, actor.height], [W, H] = [this._surface.width, this._surface.height];
+        const o = this._out, [w, h] = [actor.width, actor.height], [vx, vy, W, H] = fx._vis;
         const [x, y] = actor.get_transformed_position(), [sx, sy] = this._surface.get_transformed_position();
-        const [ox, oy] = [x - sx, y - sy];
+        const [ox, oy] = [x - sx - vx, y - sy - vy];
         o.set_uniform_float(o.get_uniform_location('u_rect'), 4, 1, [w / 2, h / 2, w / 2, h / 2]);
         o.set_uniform_float(o.get_uniform_location('u_org'), 2, 1, [-ox, -oy]);
         set1(o, 'u_r', Math.min(actor.get_theme_node().get_border_radius(St.Corner.TOPLEFT), w / 2, h / 2));
@@ -410,6 +415,14 @@ export function setGlass(actor, mode, {bar = false, lens = bar} = {}) {
     actor.add_style_class_name('gl-glass');
     if (mode === 'light') actor.add_style_class_name('gl-light');
     dressed.set(actor, {mode, effect, redirect, id: actor.connect('destroy', () => forget(actor))});
+}
+
+/** How hard a dressed widget's rim bends: 1 at rest, more while it is arriving. */
+export function setGel(actor, gel) {
+    const d = dressed.get(actor);
+    if (!d) return;
+    d.effect._v.gel = gel;
+    actor.queue_redraw();
 }
 
 function forget(actor) {

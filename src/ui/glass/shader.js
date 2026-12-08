@@ -5,7 +5,7 @@ import {SCENE} from '../islandShape.js';
 export const DECL = `
 uniform float u_w; uniform float u_h; uniform vec2 u_org; uniform vec2 u_max0; uniform vec2 u_max1; uniform vec2 u_max2;
 uniform float u_light; uniform float u_px; uniform float u_flat; uniform float u_lens; uniform float u_bar;
-uniform float u_shadow; uniform float u_outline; uniform float u_goo;
+uniform float u_shadow; uniform float u_outline; uniform float u_goo; uniform float u_gel;
 ${SCENE}
 vec2 uvAt(vec2 q) { return clamp((q - u_org) / vec2(u_w, u_h), 0.0, 1.0); }
 vec3 softAt(vec2 q) { return texture2D(cogl_sampler0, uvAt(q) * u_max0).rgb; }
@@ -22,18 +22,16 @@ vec3 tone(vec3 g, float top) {
     vec3 lt = to > y ? g + (1.0 - g) * (to - y) / max(1.0 - y, 0.01) : g * (to / y);
     return mix(dk, lt, u_light);
 }
-// how far the ray moves through a convex squircle bevel (t: 0 at the edge, 1 where the face is flat)
-vec2 bend(vec2 n, float t, float thick) {
-    float u = 1.0 - t, u4 = u * u * u * u;
-    float slope = u * u * u / pow(max(1.0 - u4, 0.02), 0.75);
-    vec3 r = refract(vec3(0.0, 0.0, -1.0), normalize(vec3(n * slope, 1.0)), 1.0 / 1.5);
-    return r.xy / max(-r.z, 0.2) * thick * (0.45 + 0.55 * pow(max(1.0 - u4, 0.0), 0.25));
+// the rim's lens: how far inward the sample comes from (t: 0 at the edge, 1 where the face is flat). Steeper than one px per px
+// at the very edge, so what is behind folds back along the rim as it does in thick glass; u_gel > 1 while the glass is moving
+vec2 bend(vec2 n, float t, float amp) {
+    return -n * amp * pow(1.0 - t, 3.0) * u_gel;
 }
 // the card's own material at q, from an already bent sample g
 vec3 body(vec3 g, vec2 q, float t) {
     vec3 far = farAt(q);
     float busy = smoothstep(0.015, 0.16, abs(lum(g) - lum(far)));
-    g = mix(g, far, mix(0.40, 0.18, u_light) * (0.35 + 0.65 * busy) * smoothstep(0.15, 0.8, t));
+    g = mix(g, far, mix(0.26, 0.14, u_light) * (0.35 + 0.65 * busy) * smoothstep(0.15, 0.8, t));
     // only a touch more colour than what is behind: a stronger boost clips channels and turns skin and brown to magenta
     g = clamp(mix(vec3(lum(g)), g, mix(1.05, 1.15, u_light)), 0.0, 1.0);
     g = mix(g, vec3(0.07, 0.07, 0.09), 0.06 * smoothstep(0.38, 0.63, lum(g)) * (1.0 - u_light));
@@ -47,7 +45,7 @@ vec3 edge(vec3 g, float d, vec2 n, vec3 env, float child) {
     float d1 = dot(n, vec2(-0.55, -0.835));
     float key = pow(max(d1, 0.0), 2.0), back = pow(max(-d1, 0.0), 3.0);
     float line = 1.0 - smoothstep(0.5, 1.6, -d);
-    float hair = mix(mix(0.34, 0.14, bright) + 0.46 * key + 0.30 * back, 0.35 + 0.5 * key + 0.25 * back, u_light) * mix(1.0, 0.7, child);
+    float hair = mix(mix(0.12, 0.06, bright) + 0.56 * key + 0.40 * back, 0.18 + 0.62 * key + 0.36 * back, u_light) * mix(1.0, 0.7, child);
     vec3 lit = mix(vec3(1.0), clamp(env * 1.9, 0.0, 1.0), 0.35);
     g = mix(g, lit, clamp(line * hair, 0.0, 1.0));
     return mix(g, lit, (1.0 - smoothstep(0.0, mix(6.0, 4.0, child), -d)) * mix(1.0, 0.7, child) * mix(0.07 + 0.22 * key + 0.12 * back, 0.16 + 0.34 * key + 0.20 * back, u_light));
@@ -73,9 +71,9 @@ vec3 g = vec3(0.0);
 if (cover > 0.0) {
     float half_ = max(min(u_rect.z, u_rect.w), 1.0);
     float t = clamp(-d / min(48.0, half_), 0.0, 1.0), u = 1.0 - t;
-    vec2 off = bend(n, t, min(66.0, half_ * 1.4));
-    g = vec3(softAt(p + off * 1.015).r, softAt(p + off).g, softAt(p + off * 0.985).b);
-    g = mix(g, vec3(sharpAt(p + off * 1.015).r, sharpAt(p + off).g, sharpAt(p + off * 0.985).b), u * u * mix(0.5, 0.8, u_light));
+    vec2 off = bend(n, clamp(-d / min(24.0, half_), 0.0, 1.0), min(24.0, half_ * 0.8));
+    g = vec3(softAt(p + off * 1.04).r, softAt(p + off).g, softAt(p + off * 0.96).b);
+    g = mix(g, vec3(sharpAt(p + off * 1.04).r, sharpAt(p + off).g, sharpAt(p + off * 0.96).b), u * mix(0.85, 0.9, u_light));
     g = body(g, p + off, t);
     // Thin glass (the top bar, the docks, the island at rest) is a lens, not a frosted card: only lightly blurred, sharp at the
     // rim, which bends hard, under a 29 % tint
@@ -84,7 +82,7 @@ if (cover > 0.0) {
     if (lens > 0.0) {
         float bevel = min(mix(26.0, 14.0, u_bar), half_);
         float lt = clamp(-d / bevel, 0.0, 1.0), lu = 1.0 - lt;
-        vec2 lo = bend(n, lt, bevel * 1.55);
+        vec2 lo = bend(n, lt, bevel * 1.1);
         vec3 clear = vec3(sharpAt(p + lo * 1.05).r, sharpAt(p + lo).g, sharpAt(p + lo * 0.95).b);
         clear = mix(softAt(p + lo), clear, lu * lu * 0.75);
         clear = clamp(mix(vec3(lum(clear)), clear, 1.15), 0.0, 1.0);

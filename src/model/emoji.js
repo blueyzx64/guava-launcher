@@ -1,6 +1,6 @@
 import {GROUPS} from './emojiData.js';
 
-export const EMOJI = Object.freeze({cols: 10, cell: 44, rows: 5, found: 100, recent: 30});
+export const EMOJI = Object.freeze({cols: 10, cell: 44, rows: 5, title: 24, found: 100, recent: 30});
 
 const parse = lines => lines.split('\n').map(line => {
     const at = line.indexOf(' ');
@@ -12,6 +12,12 @@ let all = null;
 export function emojiGroups() {
     all ??= GROUPS.map(([tab, title, lines]) => ({tab, title, list: parse(lines)}));
     return all;
+}
+
+/** A view as the grid draws it: each section's title, then its emoji in rows. Empty sections are left out. */
+export function emojiRows(sections) {
+    return sections.filter(s => s.list.length).flatMap(s => [s.title,
+        ...Array.from({length: Math.ceil(s.list.length / EMOJI.cols)}, (_, i) => s.list.slice(i * EMOJI.cols, (i + 1) * EMOJI.cols))]);
 }
 
 /** Emoji whose name has a word starting with every word typed; names that begin with the query come first. */

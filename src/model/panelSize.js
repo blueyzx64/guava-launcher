@@ -42,8 +42,8 @@ export function panelSize(state, o = {}) {
     case 'paste': return card(28 + 34 * (o.options ?? 5) + (o.caseRow ? 36 : 0) + 42);
     // the clipboard: 48 per entry, seven before it scrolls; empty, its empty state (112)
     case 'clipboard': return card(o.entries ? CLIP.row * Math.min(o.entries, CLIP.shown) : 112, 480);
-    // the emoji: field 36, tabs 32 with 8 around, five rows of 44
-    case 'emoji': return card(36 + 48 + 5 * 44, 480);
+    // the emoji: field 36, tabs 32 with 8 around, a section title 24 and five rows of 44
+    case 'emoji': return card(36 + 48 + 24 + 5 * 44, 480);
     // 440 x 340: header, up to six rows
     case 'inbox': return {w: 440, h: 340, r: RADIUS};
     // the calendar: GNOME's own row at its natural size (ui/calendarCard.js measures it)

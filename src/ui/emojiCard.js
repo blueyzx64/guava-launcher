@@ -1,14 +1,11 @@
 import Clutter from 'gi://Clutter';
-import GLib from 'gi://GLib';
 import St from 'gi://St';
 
-import {addRecent, EMOJI, emojiGroups, searchEmoji} from '../model/emoji.js';
+import {addRecent, EMOJI, emojiGroups, emojiRows, searchEmoji} from '../model/emoji.js';
 import {panelSize} from '../model/panelSize.js';
 import {cardHead, hbox, MUTED, text, vbox} from './widgets.js';
 
-const BATCH = 3 * EMOJI.cols;
-
-/** The Emoji card: a search field, a tab per group (recently used first) and a grid. A click copies the emoji. */
+/** The Emoji card: a search field, tabs (recently used, all, then each group) and a grid. A click copies the emoji. */
 export function buildEmojiCard({island, services}) {
     const sz = panelSize('emoji');
     const p = vbox('padding: 16px 18px;');
@@ -23,7 +20,7 @@ export function buildEmojiCard({island, services}) {
     p.add_child(tabs);
 
     const grid = vbox('');
-    const scroll = new St.ScrollView({style_class: 'gl-scroll', x_expand: true, height: EMOJI.rows * EMOJI.cell,
+    const scroll = new St.ScrollView({style_class: 'gl-scroll', x_expand: true, height: EMOJI.title + EMOJI.rows * EMOJI.cell,
         hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true});
     scroll.set_child(grid);
     p.add_child(scroll);
@@ -40,50 +37,60 @@ export function buildEmojiCard({island, services}) {
         return b;
     };
 
-    // Rows are made a few at a time, so a large group never holds up a frame
-    let more = 0;
-    const stop = () => { if (more) GLib.Source.remove(more); more = 0; };
-    let shown = [];
-    const fill = (list, empty) => {
-        stop();
-        shown = list;
+    // A view is section titles and rows of emoji; rows are made as they come into sight, so "All" costs no more than one group
+    let rows = [], next = 0, shown = [];
+    const addRows = count => {
+        for (const end = Math.min(rows.length, next + count); next < end; next++) {
+            const row = rows[next];
+            if (typeof row === 'string') {
+                const title = text(row, {size: 11, weight: 600, color: MUTED, extra: 'padding: 0 4px;'});
+                title.set_height(EMOJI.title);
+                grid.add_child(title);
+                continue;
+            }
+            const box = new St.BoxLayout();
+            for (const e of row) box.add_child(cell(e));
+            grid.add_child(box);
+        }
+    };
+    const fill = (sections, empty) => {
+        shown = sections.flatMap(s => s.list);
+        rows = emojiRows(sections);
+        next = 0;
         grid.destroy_all_children();
         scroll.vadjustment.value = 0;
-        if (!list.length) grid.add_child(text(empty, {size: 13, color: MUTED, extra: 'padding: 12px 4px;'}));
-        let next = 0;
-        const add = () => {
-            for (const end = Math.min(list.length, next + BATCH); next < end; next += EMOJI.cols) {
-                const row = new St.BoxLayout();
-                for (const e of list.slice(next, next + EMOJI.cols)) row.add_child(cell(e));
-                grid.add_child(row);
-            }
-            if (next < list.length) return GLib.SOURCE_CONTINUE;
-            more = 0;
-            return GLib.SOURCE_REMOVE;
-        };
-        // The rows in sight at once, the rest while idle
-        if (add() && add()) more = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, add);
+        if (!rows.length) grid.add_child(text(empty, {size: 13, color: MUTED, extra: 'padding: 12px 4px;'}));
+        addRows(EMOJI.rows + 3);
     };
+    scroll.vadjustment.connect('notify::value', a => {
+        if (a.value + a.page_size > a.upper - 2 * EMOJI.cell) addRows(EMOJI.rows);
+    });
 
-    const groups = [{tab: '🕘', title: 'Recently used', list: recent().map(char => ({char, name: char}))}, ...emojiGroups()];
-    const buttons = groups.map((g, i) => {
-        const b = new St.Button({style_class: 'gl-emoji-tab', label: g.tab, can_focus: true, accessible_name: g.title, x_expand: true, height: 32});
+    const used = () => ({title: 'Recently used', list: recent().map(char => ({char, name: char}))});
+    const all = [used(), ...emojiGroups()];
+    const tabsFor = [
+        {tab: '🕘', title: 'Recently used', sections: [used()]},
+        {tab: 'All', title: 'All', sections: all},
+        ...emojiGroups().map(g => ({tab: g.tab, title: g.title, sections: [g]})),
+    ];
+    const buttons = tabsFor.map((t, i) => {
+        const b = new St.Button({style_class: 'gl-emoji-tab', label: t.tab, can_focus: true, accessible_name: t.title, x_expand: true, height: 32});
         b.connect('clicked', () => { entry.set_text(''); select(i); });
         tabs.add_child(b);
         return b;
     });
     const select = i => {
         buttons.forEach((b, j) => (i === j ? b.add_style_pseudo_class('checked') : b.remove_style_pseudo_class('checked')));
-        fill(groups[i].list, 'Nothing used yet');
+        fill(tabsFor[i].sections, 'Nothing used yet');
     };
-    const first = recent().length ? 0 : 1;
+    const first = 1; // All, which begins with the recently used
     select(first);
 
     entry.clutter_text.connect('text-changed', () => {
         const q = entry.get_text();
         if (!q.trim()) { select(first); return; }
         buttons.forEach(b => b.remove_style_pseudo_class('checked'));
-        fill(searchEmoji(q), 'No emoji by that name');
+        fill([{title: 'Results', list: searchEmoji(q)}], 'No emoji by that name');
     });
     // Enter takes the first one
     entry.clutter_text.connect('key-press-event', (_a, ev) => {
@@ -92,7 +99,6 @@ export function buildEmojiCard({island, services}) {
         copy(shown[0].char);
         return Clutter.EVENT_STOP;
     });
-    p.connect('destroy', stop);
     p.hooks = {entry};
     return p;
 }

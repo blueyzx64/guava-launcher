@@ -18,6 +18,7 @@ import {DownloadsSource} from './ui/sources/downloads.js';
 import {MprisSource} from './ui/sources/mpris.js';
 import {NotificationSource} from './ui/sources/notifications.js';
 import {OsdSource} from './ui/sources/osd.js';
+import {BatteryCountdown} from './ui/sources/battery.js';
 import {PowerSource} from './ui/sources/power.js';
 import {CapsSource} from './ui/sources/caps.js';
 import {BluetoothSource, DndSource, InputSource, NetworkSource} from './ui/sources/status.js';
@@ -143,7 +144,10 @@ export class Controller {
         new NotificationSource({disposer: d, feed, skip: n => recorder.takeSavedNotice(n), opening: app => this._services.opening(app)});
         new WorkspaceSource({disposer: d, feed});
         new OsdSource({disposer: d, feed: feedAt});
-        new PowerSource({disposer: d, feed});
+        let power = null;
+        this._services.battery = new BatteryCountdown({disposer: d, activities, onChange: changed, feed, settings: this._settings,
+            powerSaver: f => power.powerSaver(f)});
+        power = new PowerSource({disposer: d, feed, countdown: this._services.battery});
         new NetworkSource({disposer: d, feed});
         new BluetoothSource({disposer: d, feed});
         new InputSource({disposer: d, feed});

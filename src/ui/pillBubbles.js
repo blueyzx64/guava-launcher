@@ -64,6 +64,14 @@ export class Bubbles {
             const cr = a.get_context();
             const [w, h] = a.get_surface_size();
             const r = Math.min(w, h) / 2;
+            if (a._left !== null && a._left !== undefined) {
+                cr.setLineWidth(2);
+                cr.setSourceRGBA(0xff / 255, 0x45 / 255, 0x3a / 255, 1);
+                cr.arc(w / 2, h / 2, r - 1, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * a._left);
+                cr.stroke();
+                cr.$dispose();
+                return;
+            }
             cr.setSourceRGBA(1, 1, 1, 0.15);
             cr.arc(w / 2, h / 2, r, 0, 2 * Math.PI);
             cr.fill();
@@ -150,7 +158,7 @@ export class Bubbles {
     _dress(orb, kind, more) {
         const data = kind ? this._act.data(kind) : null;
         const got = kind === 'downloads' ? (data?.downloads ?? []).reduce((n, d) => n + (d.size ?? 0), 0) : '';
-        const key = kind ? `${kind}|${more}|${kind === 'timer' ? data?.remaining : ''}|${got}` : '';
+        const key = kind ? `${kind}|${more}|${kind === 'timer' || kind === 'power' ? data?.remaining : ''}|${got}` : '';
         if (orb._look === key) return;
         orb._look = key;
         orb._kind = kind;
@@ -163,18 +171,25 @@ export class Bubbles {
         if (orb._glyph.visible !== glyphOn) orb._glyph.visible = glyphOn;
         if (orb._time.visible !== !glyphOn) orb._time.visible = !glyphOn;
         if (!glyphOn && orb._time.text !== look.text) orb._time.text = look.text;
+        orb._time.set_style(glyphOn ? '' : `color: ${look.color};`);
         if (orb === this._orbs.r) this._setBadge(text);
         orb.accessible_name = more ? `${look.label}, and ${more} more` : look.label;
     }
 
     _face(orb, kind, got) {
-        const ring = kind === 'downloads', dot = kind === 'rec';
+        const ring = kind === 'downloads' || kind === 'power', dot = kind === 'rec';
+        // The countdown's ring drains around its time
+        const data = kind === 'power' ? this._act.data(kind) : null;
+        orb._ring._left = data ? data.remaining / Math.max(1, data.total) : null;
+        const size = data ? SIZE : 22;
+        if (orb._ring.width !== size) orb._ring.set_size(size, size);
+        if (ring) orb._ring.queue_repaint();
         if (orb._ring.visible !== ring) {
             orb._ring.visible = ring;
             orb._ring.remove_all_transitions();
             orb._ring.rotation_angle_z = 0;
             orb._got = got;
-        } else if (ring && got !== orb._got) {
+        } else if (kind === 'downloads' && got !== orb._got) {
             orb._got = got;
             orb._turn = (orb._turn ?? 0) + 90;
             orb._ring.ease({rotation_angle_z: orb._turn, duration: 400, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
@@ -273,6 +288,7 @@ export class Bubbles {
     openCard(side) {
         const kind = this._slots[side];
         if (!kind || !this._show || this._state !== 'closed') return;
+        if (kind === 'power') { this._services.battery.reopen(); return; }
         if (Main.overview.visible && orbAction(kind) !== 'stop') { Main.overview.hide(); return; }
         if (orbAction(kind) === 'stop') { this._services.tools[kind]?.stop(); return; }
         const sp = this._s.springs, v = sp.values;

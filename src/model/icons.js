@@ -109,6 +109,7 @@ export const ORBS = Object.freeze({
     ocr: {label: 'Text capture is on, click to stop', bg: '#f472b6', fg: '#3b0a24', icon: ICON.ocr},
     color: {label: 'Color picker is on, click to stop', bg: '#a78bfa', fg: '#1e0b3b', icon: ICON.color},
     desktop: {label: 'Hidden windows', bg: '#2a2c33', fg: '#ffffff', icon: ICON.desktop},
+    power: {label: 'Battery almost empty', bg: '#3a0d0b', fg: '#ff453a', icon: 'battery'},
 });
 
 /** Every action the search finds by name, in order (the tools among them also sit beside the field, SEARCH_SHORTCUTS). */

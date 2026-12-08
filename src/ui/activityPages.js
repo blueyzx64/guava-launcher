@@ -56,7 +56,7 @@ function ib(glyph, label, onClick, big = false) {
 
 function ibText(str, label, onClick) {
     const b = new St.Button({style_class: 'gl-btn gl-btn-soft', label: str, can_focus: true, accessible_name: label,
-        style: 'width: 44px; height: 44px; border-radius: 22px; font-size: 15px; color: #ffffff;'});
+        style: 'width: 44px; height: 44px; border-radius: 22px; font-size: 13pt; color: #ffffff;'});
     b.connect('clicked', onClick);
     return pressable(b);
 }
@@ -315,9 +315,9 @@ function inboxCard({island, sz, services}) {
     right.add_child(dnd);
     right.add_child(clear);
     page.add_child(cardHead(island, 'Notifications', {right}));
-    const sync = () => dnd.set_style(`height: 32px; padding: 0 14px; border-radius: 16px; font-size: 13px; font-weight: 600; color: #ffffff; background-color: ${inbox.dnd() ? '#0a84ff' : 'rgba(255,255,255,0.12)'};`);
+    const sync = () => dnd.set_style(`height: 32px; padding: 0 14px; border-radius: 16px; font-size: 10.5pt; font-weight: 600; color: #ffffff; background-color: ${inbox.dnd() ? '#0a84ff' : 'rgba(255,255,255,0.12)'};`);
     sync();
-    clear.set_style('height: 32px; padding: 0 14px; border-radius: 16px; font-size: 13px; font-weight: 600; color: #ffffff; background-color: rgba(255,255,255,0.12);');
+    clear.set_style('height: 32px; padding: 0 14px; border-radius: 16px; font-size: 10.5pt; font-weight: 600; color: #ffffff; background-color: rgba(255,255,255,0.12);');
     const list = inbox.list().slice(0, 6);
     if (!list.length) {
         const empty = text('No notifications', {size: 12, color: 'rgba(235,235,245,0.6)', extra: 'text-align: center;'});

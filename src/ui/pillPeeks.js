@@ -92,7 +92,8 @@ export class PeekViews {
         this._cur = t;
         this._ev = ev;
         // a screenshot that just got its cue buttons stays where it is
-        const inPlace = live && (t === 'osd' || t === 'status' || t === 'copy' || (t === 'shot' && prevEv?.content === ev.content));
+        const inPlace = live && (t === 'osd' || t === 'status' || t === 'copy' || (t === 'shot' && prevEv?.content === ev.content) ||
+            (t === 'alert' && Boolean(ev.key) && prevEv?.key === ev.key));
         if (inPlace) return;
         const d = PILL.spring.peek.duration;
         if (!live) for (const o of TYPES) if (o !== t) this._leave(o);
@@ -315,6 +316,7 @@ export class PeekViews {
             // linear-gradient(tint, tint mixed 62 % with black)
             if (ev.tint) setStyle(tile, `background-gradient-start: ${ev.tint}; background-gradient-end: ${darken(ev.tint, 0.62)};`); else setStyle(tile, '');
             title.text = ev.title ?? '';
+            setStyle(title, ev.big ? 'font-size: 18pt; font-feature-settings: "tnum";' : '');
             body.text = ev.body ?? '';
             act.label = ev.act ?? '';
             act.accessible_name = ev.act ?? '';
@@ -395,7 +397,7 @@ export class PeekViews {
         round.setFloat('u_r', imgR);
         frame.add_effect(round);
         const foot = new St.BoxLayout({height: 22, style: 'margin-top: 8px; padding: 0 4px;'});
-        const title = label('gl-peek-t1', {x_expand: true, style: 'font-size: 12px;'});
+        const title = label('gl-peek-t1', {x_expand: true, style: 'font-size: 9.5pt;'});
         const where = label('gl-peek-t2');
         foot.add_child(title);
         foot.add_child(where);

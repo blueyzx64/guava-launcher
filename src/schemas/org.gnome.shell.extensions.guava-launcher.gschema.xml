@@ -98,6 +98,10 @@
       <default>'right'</default>
       <summary>Which end of the top bar the window controls pill sits at; the windows' own buttons follow it</summary>
     </key>
+    <key name="battery-countdown" type="b">
+      <default>true</default>
+      <summary>A countdown on the island for the last minute of battery</summary>
+    </key>
     <key name="screen-ruler" type="b">
       <default>false</default>
       <summary>The screen ruler, in search and the top bar (experimental)</summary>

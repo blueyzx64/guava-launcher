@@ -9,8 +9,11 @@ import {setGel} from './glassView.js';
 
 const arriving = new WeakMap(); // actor -> its running Springs
 
-/** A glass surface arrives: it swells from 92 % on a springy curve while its rim, bent hard at first, relaxes. */
-export function materialize(actor, [px, py] = [0.5, 0.5]) {
+/**
+ * A glass surface arrives: it swells from 92 % on a springy curve while its rim, bent hard at first, relaxes. `glass` is the
+ * dressed widget when that is not the one to scale.
+ */
+export function materialize(actor, [px, py] = [0.5, 0.5], glass = actor) {
     if (!actor) return;
     settle(actor);
     const [ox, oy] = actor.get_pivot_point();
@@ -18,14 +21,14 @@ export function materialize(actor, [px, py] = [0.5, 0.5]) {
     const springs = new Springs(actor, {m: 0}, ({m}) => {
         const s = 0.92 + 0.08 * m;
         actor.set_scale(s, s);
-        setGel(actor, 1 + 1.4 * Math.max(0, 1 - m));
+        setGel(glass, 1 + 1.4 * Math.max(0, 1 - m));
     });
     const done = () => {
         if (!arriving.delete(actor)) return;
         springs.destroy();
         actor.set_scale(1, 1);
         actor.set_pivot_point(ox, oy);
-        setGel(actor, 1);
+        setGel(glass, 1);
     };
     arriving.set(actor, done);
     springs.onIdle = done;

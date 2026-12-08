@@ -215,7 +215,7 @@ export class Controller {
         this._windowSpaces = new WindowSpaces({disposer: d, settings: this._settings});
         this._barHide = new TopBarHide({disposer: d, settings: this._settings, follower: () => this._pill?.frame ?? null,
             holds: (x, y) => this._barOverflow.holds(x, y) || Boolean(Main.panel.menuManager?.activeMenu),
-            onAway: on => { this._barAway = on; this._peeks?.setBarAway(on); }});
+            onAway: (on, over) => { this._barAway = on; this._peeks?.setBarAway(on, over); }});
         this._barHide.islandOut = this._peeks?._visible ?? true;
         this._capsBadge = new CapsBadge({disposer: d, settings: this._settings});
         this._shake = new ShakeToFind({disposer: d, settings: this._settings});

@@ -399,6 +399,7 @@ export function setGlass(actor, mode, {bar = false, lens = bar} = {}) {
         actor.disconnect(old.id);
         actor.remove_effect(old.effect);
         actor.offscreen_redirect = old.redirect;
+        release(old.held);
         forget(actor);
         actor.remove_style_class_name('gl-glass');
         actor.remove_style_class_name('gl-light');
@@ -414,7 +415,42 @@ export function setGlass(actor, mode, {bar = false, lens = bar} = {}) {
     actor.add_effect(effect);
     actor.add_style_class_name('gl-glass');
     if (mode === 'light') actor.add_style_class_name('gl-light');
-    dressed.set(actor, {mode, effect, redirect, id: actor.connect('destroy', () => forget(actor))});
+    const held = hold(actor.get_parent());
+    dressed.set(actor, {mode, effect, redirect, held, id: actor.connect('destroy', () => {
+        release(held);
+        forget(actor);
+    })});
+}
+
+// The same for what the glass sits inside: GNOME keeps a menu (its BoxPointer) and the dash as pictures, so the glass in them
+// was painted once and showed what was behind as it opened. They still composite as one while fading
+const kept = new Map(); // ancestor -> {n glasses inside, redirect it had, id of its destroy handler}
+
+function hold(actor) {
+    const held = [];
+    for (; actor; actor = actor.get_parent()) {
+        let k = kept.get(actor);
+        if (!k) {
+            if (!(actor.offscreen_redirect & Clutter.OffscreenRedirect.ALWAYS)) continue;
+            const a = actor;
+            k = {n: 0, redirect: a.offscreen_redirect, id: a.connect('destroy', () => kept.delete(a))};
+            kept.set(a, k);
+            a.offscreen_redirect = Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY;
+        }
+        k.n++;
+        held.push(actor);
+    }
+    return held;
+}
+
+function release(held) {
+    for (const actor of held) {
+        const k = kept.get(actor);
+        if (!k || --k.n) continue;
+        kept.delete(actor);
+        actor.disconnect(k.id);
+        actor.offscreen_redirect = k.redirect;
+    }
 }
 
 /** How hard a dressed widget's rim bends: 1 at rest, more while it is arriving. */

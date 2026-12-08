@@ -177,7 +177,8 @@ export class PillState {
      * The top bar is away (a window touches it): the pill stays pinned as an outline when sticky, else rests out of sight; every
      * event still peeks and stacks.
      */
-    setAway(on) {
+    setAway(on, over = false) {
+        this._barOver = over; // the hidden bar was called back over what covers it: the island comes with it, fullscreen or not
         if (on && !this._away) this._stickyHidden = false;
         this._away = on;
         return this._take();
@@ -316,9 +317,10 @@ export class PillState {
             visible: hovered || i < S.shown,
         }));
         // Covered: a fullscreen app, or a window under the top bar (it went away); the pinned island rests there as an outline
-        const outlined = (this._fullscreen || this._away) && this._stickyShown() && !this._pill && !this._stack.length && !this._cardOpen &&
+        const covering = this._fullscreen && !this._barOver;
+        const outlined = (covering || this._away) && this._stickyShown() && !this._pill && !this._stack.length && !this._cardOpen &&
             !this._overview && !this._arriving && !this._urgent;
-        const hidden = (this._fullscreen && !this._stickyShown() && !this._urgent) || this._cardOpen || outlined;
+        const hidden = (covering && !this._stickyShown() && !this._urgent) || this._cardOpen || outlined;
         const away = this._away && !this._pill && !this._stack.length && !this._cardOpen && !this._arriving && !this._stickyShown() && !this._urgent;
         return {
             pill: this._pill ? { mode: 'peek', ev: this._pill.ev } : { mode: 'rest', ev: null },
@@ -338,7 +340,7 @@ export class PillState {
             fullscreenDismissed: this._fullscreen && this._stickyHidden,
             // Gone over a fullscreen primary monitor unless something peeks, and at rest while the top bar is away. A panel, card or
             // the overview's field opened over a fullscreen app shows in full (otherwise it would be drawn invisible with its grab live)
-            visible: (!this._fullscreen || this._stickyShown() || Boolean(this._pill) || this._stack.length > 0 || this._cardOpen || this._overview || this._arriving || this._urgent) && !away,
+            visible: (!covering || this._stickyShown() || Boolean(this._pill) || this._stack.length > 0 || this._cardOpen || this._overview || this._arriving || this._urgent) && !away,
             outline: outlined,
             arriving: Boolean(this._arriving),
             overview: Boolean(this._overview),

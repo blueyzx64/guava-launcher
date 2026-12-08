@@ -115,7 +115,9 @@ export class ShellGlass {
             // It grows out of the side its button is on
             if (!wasOpen && menu.isOpen) {
                 const [x] = menu.sourceActor.get_transformed_position(), at = x / global.stage.width;
-                materialize(menu.box, [at > 0.66 ? 1 : at < 0.33 ? 0 : 0.5, 0]);
+                // The whole BoxPointer is scaled: quick settings places its pages by measuring from inside it, and a scale inside
+                // would be measured with it
+                materialize(menu.actor, [at > 0.66 ? 1 : at < 0.33 ? 0 : 0.5, 0], menu.box);
             }
             // Quick settings' pages (network, power...) open over its tiles, each a card of its own
             if (menu !== Main.panel.statusArea.quickSettings?.menu) return;

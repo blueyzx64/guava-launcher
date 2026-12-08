@@ -21,7 +21,8 @@ const HIDE = Object.freeze({showMs: 160, hideMs: 180, lingerMs: 500, edge: 3, po
  * while the island shows something (an event, a panel, a card): `islandOut` says so.
  */
 export class TopBarHide {
-    /** @param {{disposer, settings, onAway: (away: boolean) => void}} o onAway: the island rests out of sight (true) or shows (false) */
+    /** @param {{disposer, settings, onAway: (away: boolean, over: boolean) => void}} o onAway: the island rests out of sight (away), or the bar
+     * was called back over a window and the island with it (over) */
     constructor({disposer, settings, onAway, follower = () => null, holds = () => false}) {
         this._d = disposer;
         this._holds = holds;
@@ -110,7 +111,7 @@ export class TopBarHide {
             if (!covered) this._hover = false;
         }
         // The island rests out of sight with the bar; the pointer on the bar brings both
-        this._onAway(covered && !this._hover && !this._menus);
+        this._onAway(covered && !this._hover && !this._menus, covered && (this._hover || this._menus > 0));
         this._show(!covered || this._hover || this._menus > 0 || this._islandOut);
     }
 

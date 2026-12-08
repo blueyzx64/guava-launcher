@@ -218,7 +218,7 @@ export class PillEvents {
     }
 
     /** The top bar slid away over a window: the resting island goes with it; events still show, and bring the bar. */
-    setBarAway(on) { this._run(s => s.setAway(on)); }
+    setBarAway(on, over) { this._run(s => s.setAway(on, over)); }
 
     _fire(ev) {
         this._run(s => s.fire(ev, now()));

@@ -14,7 +14,7 @@ Supports **GNOME 50 and 51**. Tested on Fedora 44.
 <img src="images/notifications.png" alt="The notifications and calendar card, opened from the time on the island">
 
 ## Features
-- **Island**: search, All apps, a calendar card, and live activities (media, timer, downloads, recording), and a countdown for the last minute of battery.
+- **Island**: search, All apps, a calendar card, and live activities (media, timer, downloads, recording), an emoji picker, and a countdown for the last minute of battery.
 - **Events**: notifications, volume, brightness, charging, network and more show on the island.
 - **Top bar**: hides over windows, shortcut buttons, window controls.
 - **Windows**: new windows open centred (at the app's own size, as a square, or filling the screen), a window asking for attention comes to the workspace and screen you are on, minimise into the island, fullscreen windows on their own workspace, throw to tile (experimental).

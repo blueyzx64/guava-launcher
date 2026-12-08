@@ -14,11 +14,12 @@ import {CARD_FOR, cardPage} from './activityPages.js';
 import {buildAppsPage, buildSearchPage} from './pages.js';
 import {buildImagePick, loadPick} from './imagePick.js';
 import {buildClipCard} from './clipCard.js';
+import {buildEmojiCard} from './emojiCard.js';
 import {buildPastePage} from './pasteCard.js';
 import {pictureOf} from './picture.js';
 import {Tooltip, onSuperTap} from './widgets.js';
 
-const CARDS = [...Object.values(CARD_FOR), 'paste', 'clipboard'];
+const CARDS = [...Object.values(CARD_FOR), 'paste', 'clipboard', 'emoji'];
 // Cards prepared ahead; activity cards only while their activity runs
 const PREDICT = ['quickSettings', 'paste', 'inbox', ...Object.values(CARD_FOR)];
 const ALWAYS = new Set(['quickSettings', 'paste', 'inbox']);
@@ -260,6 +261,7 @@ export class PillPanels {
         case 'apps': return this._cached('apps', sz, null);
         case 'paste': return this._mount(this._holder(buildPastePage({...args, text: opts.text}), sz));
         case 'clipboard': return this._cached('clipboard', sz, p => p.hooks.refresh?.());
+        case 'emoji': return this._mount(this._holder(buildEmojiCard(args), sz));
         // Kept: GNOME's calendar moves into it once (moving it restyles the whole calendar)
         case 'calendarCard': return this._cached('calendarCard', sz, p => { p.body?.set_size(sz.w, sz.h); p.hooks.refresh?.(); });
         case 'imagePick': return this._mount(this._holder(buildImagePick({...args, pick: opts.pick,
@@ -579,6 +581,11 @@ export class PillPanels {
         if (this.state === 'idle') this._noteOrigin();
         this._noteUse('clipboard');
         this._go('clipboard', {entries: this._services.clip.history.length});
+    }
+
+    openEmoji() {
+        this._noteOrigin();
+        this._go('emoji');
     }
 
     reshape({w, h}, body = null) {

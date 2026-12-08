@@ -80,6 +80,7 @@ function searchAction(id, island, services) {
     case 'ocr': close(); return services.tools.ocr.start();
     case 'paste': return island.openPaste();
     case 'clipboard': return island.openClipboard();
+    case 'emoji': return island.openEmoji();
     case 'screenshot': close(); return act.screenshot();
     case 'color': close(); return services.tools.color.start();
     default: throw new RangeError(id);
@@ -88,7 +89,7 @@ function searchAction(id, island, services) {
 
 // Words that also find an action
 const ACTION_WORDS = {ruler: ['measure'], ocr: ['ocr', 'text', 'capture', 'extract'], paste: ['json', 'format', 'transform'], clipboard: ['clipboard', 'history', 'copied', 'pinned'], screenshot: ['capture', 'screen'],
-    quick: ['settings', 'wifi', 'bluetooth'], downloads: ['notifications', 'inbox'], media: ['music', 'player'], desktop: ['desktop', 'windows']};
+    quick: ['settings', 'wifi', 'bluetooth'], emoji: ['emoji', 'smiley', 'emoticon'], downloads: ['notifications', 'inbox'], media: ['music', 'player'], desktop: ['desktop', 'windows']};
 const actionItems = (island, services) => SEARCH_ACTIONS.map(([id, label, glyph]) => ({id, kind: 'Action', name: label, iconName: glyph,
     words: [...label.toLowerCase().split(/[\s()]+/).filter(Boolean), ...(ACTION_WORDS[id] ?? [])], launch: () => searchAction(id, island, services)}));
 

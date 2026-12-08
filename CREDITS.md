@@ -10,3 +10,5 @@ Code adapted from these GNOME Shell extensions (all GPL-compatible with GPL-3.0-
 
 Icons: most `guava-*-symbolic.svg` files in `src/ui/icons` are from GNOME's
 [icon development kit](https://gitlab.gnome.org/Teams/Design/icon-development-kit) (CC0), with strokes turned into filled paths.
+
+Emoji names: `src/model/emojiData.js` is generated from Unicode's emoji-test.txt (Unicode License v3).

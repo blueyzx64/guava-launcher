@@ -5,6 +5,7 @@
  * ui/icons on GNOME's grid, from GNOME's CC0 icon development kit or drawn for Guava.
  */
 export const THEME_ICONS = Object.freeze({
+    emoji: 'face-smile',
     search: 'system-search', allApps: 'guava-app-grid', media: 'guava-music-note', nav: 'find-location', timer: 'guava-stopwatch',
     downloads: 'folder-download', quick: 'guava-sliders', overview: 'guava-windows', desktop: 'video-display',
     ruler: 'guava-ruler', trash: 'user-trash', ocr: 'guava-text-capture', paste: 'edit-paste', clipboard: 'edit-paste',
@@ -56,12 +57,13 @@ export const SEARCH_ACTIONS = Object.freeze([
     ['clipboard', 'Clipboard', ICON.clipboard],
     ['screenshot', 'Screenshot', ICON.screenshot],
     ['color', 'Color picker', ICON.color],
+    ['emoji', 'Emoji', ICON.emoji],
 ]);
 
 /**
  * The tools that sit in the search field's row. Every action stays searchable by name.
  */
-export const SEARCH_SHORTCUTS = Object.freeze(['ruler', 'ocr', 'color', 'paste', 'clipboard']);
+export const SEARCH_SHORTCUTS = Object.freeze(['ruler', 'ocr', 'color', 'paste', 'clipboard', 'emoji']);
 
 /** Icons of the Paste as rows, by transform id. */
 export const PASTE_ICONS = Object.freeze({

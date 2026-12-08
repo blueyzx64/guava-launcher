@@ -17,7 +17,7 @@ vec3 tone(vec3 g, float top) {
     float y = lum(g), k = top * 0.86;
     vec3 dk = y > k ? g * ((k + (top - k) * (1.0 - exp(-(y - k) / (top - k)))) / y) : g;
     dk *= min(1.0, 0.64 / max(max(dk.r, max(dk.g, dk.b)), 0.001)); // a pure red or blue is bright to the eye at low luminance
-    vec3 lt = g + (1.0 - g) * max(0.60 + 0.34 * y - y, 0.0) / max(1.0 - y, 0.01);
+    vec3 lt = g + (1.0 - g) * max(0.72 + 0.24 * y - y, 0.0) / max(1.0 - y, 0.01);
     return mix(dk, lt, u_light);
 }
 // how far the ray moves through a convex squircle bevel (t: 0 at the edge, 1 where the face is flat)
@@ -32,8 +32,8 @@ vec3 body(vec3 g, vec2 q, float t) {
     vec3 far = farAt(q);
     float busy = smoothstep(0.015, 0.16, abs(lum(g) - lum(far)));
     g = mix(g, far, mix(0.45, 0.35, u_light) * (0.35 + 0.65 * busy) * smoothstep(0.15, 0.8, t));
-    // light glass is lifted towards white afterwards: more saturation going in keeps the colours behind
-    g = clamp(mix(vec3(lum(g)), g, mix(1.7, 1.9, u_light)), 0.0, 1.0);
+    // only a touch more colour than what is behind: a stronger boost clips channels and turns skin and brown to magenta
+    g = clamp(mix(vec3(lum(g)), g, mix(1.12, 1.18, u_light)), 0.0, 1.0);
     g = mix(g, vec3(0.07, 0.07, 0.09), 0.06 * smoothstep(0.38, 0.63, lum(g)) * (1.0 - u_light));
     // dark glass is still glass over a dark backdrop: a little light of its own, then the ceiling
     g = mix(g, vec3(1.0), 0.09 * (1.0 - u_light));

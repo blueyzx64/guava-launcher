@@ -1,11 +1,12 @@
 import {fontSize} from '../model/typeScale.js';
-import {ink} from '../model/ink.js';
+import {ink, inkMode} from '../model/ink.js';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {ICON} from '../model/icons.js';
+import {setGlass} from './glass/glassView.js';
 import {icon} from './icon.js';
 
 // Colours and states live in stylesheet.css (.gl-*); only sizes are set inline, so every button behaves the same.
@@ -172,6 +173,7 @@ export class Tooltip {
             if (!button.get_stage() || !button.hover) return GLib.SOURCE_REMOVE;
             const l = this._label;
             l.text = label;
+            setGlass(l, inkMode());
             const [x, y] = button.get_transformed_position();
             const [, w] = l.get_preferred_width(-1);
             const parent = l.get_parent();

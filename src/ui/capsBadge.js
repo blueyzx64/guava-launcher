@@ -6,6 +6,8 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {getIBusManager} from 'resource:///org/gnome/shell/misc/ibusManager.js';
 
+import {ink, inkMode} from '../model/ink.js';
+import {setGlass} from './glass/glassView.js';
 import {icon} from './icon.js';
 
 const B = Object.freeze({caretGap: 3, pointer: {x: 14, y: 20}, margin: 4, inMs: 160, outMs: 260, showMs: 1400, idleMs: 2500, offMs: 700, fadeMs: 160});
@@ -101,6 +103,8 @@ export class CapsBadge {
     /** Shown for `ms`, then it fades. */
     _show(ms) {
         const b = this._badge;
+        setGlass(b, inkMode());
+        this._white.set_style(`color: ${inkMode() ? ink('#f4f6f8') : '#ffffff'};`);
         this._place();
         b.remove_all_transitions();
         if (!b.visible) { b.visible = true; b.set_pivot_point(0.5, 0.5); b.set_scale(0.86, 0.86); b.opacity = 0; }

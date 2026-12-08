@@ -14,6 +14,8 @@ let mode = null;
 /** @param {'dark'|'light'|null} m the glass style, or null for the solid island */
 export function setInk(m) { mode = m; }
 
+export const inkMode = () => mode;
+
 export function ink(color) {
     if (!mode) return color;
     if (MAIN.includes(color)) return INK[mode].main;

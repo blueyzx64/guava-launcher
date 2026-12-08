@@ -4,7 +4,7 @@ import {SCENE} from '../islandShape.js';
 
 export const DECL = `
 uniform float u_w; uniform float u_h; uniform vec2 u_org; uniform vec2 u_max0; uniform vec2 u_max1; uniform vec2 u_max2;
-uniform float u_light; uniform float u_px;
+uniform float u_light; uniform float u_px; uniform float u_flat;
 uniform float u_shadow; uniform float u_outline; uniform float u_goo;
 ${SCENE}
 vec2 uvAt(vec2 q) { return clamp((q - u_org) / vec2(u_w, u_h), 0.0, 1.0); }
@@ -80,7 +80,7 @@ if (cover > 0.0) {
     g = min(edge(g, d, n, env, 0.0), 1.0);
     // At bar height there is nothing behind to bend: the light on the glass itself shows what it is, a gloss over the upper
     // half and a glow gathered along the bottom
-    float slim = 1.0 - smoothstep(17.0, 36.0, u_rect.w);
+    float slim = (1.0 - smoothstep(17.0, 36.0, u_rect.w)) * (1.0 - u_flat); // u_flat: a small widget elsewhere
     if (slim > 0.0) {
         float down = clamp((p.y - u_rect.y + u_rect.w) / max(2.0 * u_rect.w, 1.0), 0.0, 1.0);
         float gloss = (1.0 - smoothstep(0.08, 0.52, down)) * smoothstep(0.5, 3.0, -d);

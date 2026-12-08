@@ -11,6 +11,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {inkMode} from '../model/ink.js';
 import {buttonsOn, gtkBlock, withBlock} from '../model/gtkCss.js';
 
 /** Writes our block into ~/.config/gtk-{3,4}.0/gtk.css; an empty block takes it out. Runs never overlap. */
@@ -111,6 +112,9 @@ export class WindowControls {
         this._wm = new Gio.Settings({schema_id: 'org.gnome.desktop.wm.preferences'});
         disposer.connect(settings, 'changed::window-controls', () => { this._writeCss(); this._syncMenu(); this._sync(); });
         disposer.connect(settings, 'changed::window-controls-side', () => { this._build(); this._layout(); });
+        // Both after the controller's own handlers, which set the ink
+        disposer.connect(settings, 'changed::liquid-glass', () => this._sync());
+        disposer.connect(St.Settings.get(), 'notify::high-contrast', () => this._sync());
         disposer.connect(this._wm, 'changed::button-layout', () => this._layout());
         disposer.connect(global.display, 'notify::focus-window', () => this._follow());
         disposer.add(() => this._teardown());
@@ -211,6 +215,8 @@ export class WindowControls {
         if (!b) return;
         const w = this.target;
         b.visible = Boolean(w);
+        // At bar height the pill is a wash and a hairline on the bar, in white in both styles
+        if (inkMode()) b.add_style_class_name('gl-glass'); else b.remove_style_class_name('gl-glass');
         if (w) b.buttons.maximize.child.icon_name = maximized(w) || w.fullscreen ? ICONS.restore : ICONS.maximize;
     }
 

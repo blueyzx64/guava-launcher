@@ -11,6 +11,8 @@ import {ICON} from '../../model/icons.js';
 import {charCountLabel, formatOcrText, normaliseRect, tesseractArgv} from '../../model/ocr.js';
 import {icon} from '../icon.js';
 import {keepKeys} from '../../lib/keepKeys.js';
+import {inkMode} from '../../model/ink.js';
+import {setGlass} from '../glass/glassView.js';
 
 Gio._promisify(Shell.Screenshot.prototype, 'screenshot_area', 'screenshot_area_finish');
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async', 'communicate_utf8_finish');
@@ -137,6 +139,7 @@ export class Ocr {
 
     _buildToolbar() {
         const bar = new St.BoxLayout({style_class: 'gl-ocr-toolbar', y: TOOLBAR_Y, reactive: true});
+        setGlass(bar, inkMode());
         this._centre(bar, false);
         const button = (label, onClick, extra = {}) => {
             const b = new St.Button({style_class: 'gl-ocr-btn', label, accessible_name: label, reactive: true, can_focus: true, ...extra});
@@ -169,6 +172,7 @@ export class Ocr {
 
     _buildCard() {
         const card = this._card = new St.BoxLayout({style_class: 'gl-ocr-card', orientation: Clutter.Orientation.VERTICAL, visible: false, width: CARD_W, reactive: true});
+        setGlass(card, inkMode());
         this._text = new St.Label({style_class: 'gl-ocr-text'});
         this._text.clutter_text.set({line_wrap: true, line_wrap_mode: Pango.WrapMode.WORD_CHAR, ellipsize: Pango.EllipsizeMode.NONE});
         const scroll = this._scroll = new St.ScrollView({style_class: 'gl-ocr-scroll', hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC,

@@ -4,6 +4,8 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {pages, reserveHalf} from '../model/barSpace.js';
+import {inkMode} from '../model/ink.js';
+import {setGlass} from './glass/glassView.js';
 import {icon} from './icon.js';
 
 const TURN_MS = 200;
@@ -167,7 +169,7 @@ export class BarOverflow {
         const kind = this._dropdown ? 'moreDown' : (s.page < s.pages.length - 1) === (s.where === 'left') ? 'forward' : 'back';
         if (s.kind !== kind) {
             s.kind = kind;
-            s.glyph.set_child(icon(kind, {size: 16}));
+            s.glyph.set_child(icon(kind, {size: 16, color: '#ffffff'})); // in the bar: white, whatever the glass
         }
         s.glyph.rotation_angle_z = 0;
     }
@@ -191,6 +193,7 @@ export class BarOverflow {
         this._moving = false;
         s.moved = ordered;
         const d = s.drawer;
+        setGlass(d, inkMode());
         d.visible = true;
         const [ax, ay] = s.arrow.get_transformed_position();
         const [, dw] = d.get_preferred_width(-1);

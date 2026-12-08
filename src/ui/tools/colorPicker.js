@@ -12,6 +12,8 @@ import {Disposer} from '../../lib/disposer.js';
 import {hexColor} from '../../model/color.js';
 import {crosshair, cursorShield} from '../imagePick.js';
 import {escapeCancels, keepKeys} from '../../lib/keepKeys.js';
+import {inkMode} from '../../model/ink.js';
+import {setGlass} from '../glass/glassView.js';
 
 Gio._promisify(Shell.Screenshot.prototype, 'screenshot', 'screenshot_finish');
 
@@ -114,6 +116,7 @@ export class ColorPicker {
 
         // The loupe: LOUPE x LOUPE cells, the middle one ringed; under it the swatch and the hex
         const card = this._card = new St.BoxLayout({style_class: 'gl-color-card', orientation: Clutter.Orientation.VERTICAL, reactive: false});
+        setGlass(card, inkMode());
         const grid = new St.Widget({layout_manager: new Clutter.FixedLayout(), style_class: 'gl-color-loupe', width: LOUPE * CELL, height: LOUPE * CELL});
         this._cells = [];
         for (let j = 0; j < LOUPE; j++) {
@@ -177,7 +180,7 @@ export class ColorPicker {
             }
         }
         const hex = hexColor(this._at(x, y));
-        this._swatch.set_background_color(Cogl.Color.from_string(hex)[1]);
+        this._swatch.set_style(`background-color: ${hex};`);
         this._hex.text = hex;
         // Beside the pointer, flipped to stay on the screen
         const [cw, ch] = [this._card.width || 120, this._card.height || 110];

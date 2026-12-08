@@ -8,6 +8,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
+import St from 'gi://St';
 
 import {CODE, DECL} from './shader.js';
 
@@ -248,6 +249,11 @@ const CaptureEffect = GObject.registerClass({GTypeName: 'GuavaGlassEffect'}, cla
 
     _output(node, [x, y, w, h]) {
         const o = this._out;
+        if (this._v.dressed) { // a widget's own box and corners, as laid out and styled now
+            const actor = this.get_actor();
+            o.set_uniform_float(o.get_uniform_location('u_rect'), 4, 1, [actor.width / 2, actor.height / 2, actor.width / 2, actor.height / 2]);
+            set1(o, 'u_r', Math.min(actor.get_theme_node().get_border_radius(St.Corner.TOPLEFT), actor.width / 2, actor.height / 2));
+        }
         set1(o, 'u_w', w);
         set1(o, 'u_h', h);
         o.set_uniform_float(o.get_uniform_location('u_org'), 2, 1, [x, y]);
@@ -268,7 +274,7 @@ const CaptureEffect = GObject.registerClass({GTypeName: 'GuavaGlassEffect'}, cla
 export const GlassView = GObject.registerClass({GTypeName: 'GuavaGlassView'}, class GlassView extends Clutter.Actor {
     _init(props = {}) {
         super._init({reactive: false, ...props});
-        this._u = new Map();
+        this._u = new Map([['u_flat', [0]]]);
         this.region = null;
         this._fx = new CaptureEffect(this);
         this.add_effect(this._fx);
@@ -309,4 +315,42 @@ export function glassBox(w, h, r, light = false) {
     g.setFloat('u_r', r);
     for (const [u, value] of [['u_scale', 1], ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0], ['u_light', light ? 1 : 0]]) g.setFloat(u, value);
     return g;
+}
+
+const dressed = new WeakMap(); // widget -> {mode, effect, id}
+
+/**
+ * Liquid glass behind any St widget, in its own rounded box: the effect draws it under the widget, so it moves and fades with it.
+ * `mode` is 'dark', 'light' or null (solid, as without Guava's glass); the stylesheet clears the fill of what has gl-glass.
+ */
+export function setGlass(actor, mode) {
+    const old = dressed.get(actor);
+    if ((old?.mode ?? null) === mode) return;
+    if (old) {
+        actor.disconnect(old.id);
+        actor.remove_effect(old.effect);
+        forget(actor);
+        actor.remove_style_class_name('gl-glass');
+        actor.remove_style_class_name('gl-light');
+    }
+    if (!mode) return;
+    // Every uniform of the shader is given: one left alone can keep what another glass last set in the shared program
+    const floats = [['u_light', mode === 'light' ? 1 : 0], ['u_scale', 1], ['u_flat', 1], ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0]];
+    const host = {dressed: true, region: null, _uniformsTo: p => {
+        for (const [name, v] of floats) set1(p, name, v);
+        for (const name of ['u_orbL', 'u_orbR', 'u_caps', 'u_desk', 'u_ghost']) p.set_uniform_float(p.get_uniform_location(name), 4, 1, OFF);
+    }};
+    const effect = new CaptureEffect(host);
+    track();
+    views.add(actor);
+    actor.add_effect(effect);
+    actor.add_style_class_name('gl-glass');
+    if (mode === 'light') actor.add_style_class_name('gl-light');
+    dressed.set(actor, {mode, effect, id: actor.connect('destroy', () => forget(actor))});
+}
+
+function forget(actor) {
+    dressed.delete(actor);
+    views.delete(actor);
+    untrack();
 }

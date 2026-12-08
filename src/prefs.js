@@ -9,7 +9,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 const KEYS = ['search-shortcut', 'overview-shortcut', 'paste-shortcut', 'desktop-shortcut', 'ocr-shortcut', 'super-opens-search',
     'drag-to-tile', 'uninstall-command', 'new-window-size', 'attention-brings-window', 'island-motion', 'throw-to-tile',
     'maximized-workspace', 'window-controls', 'window-controls-side', 'top-bar-autohide', 'bar-overflow',
-    'bar-tools', 'battery-countdown', 'screen-ruler', 'shake-to-find', 'caps-badge'];
+    'bar-tools', 'battery-countdown', 'liquid-glass', 'screen-ruler', 'shake-to-find', 'caps-badge'];
 
 const TOOLS = [['picker', 'Colour picker', 'color-select-symbolic'], ['ruler', 'Screen ruler (experimental)', 'guava-ruler-symbolic'],
     ['ocr', 'Text capture', 'guava-text-capture-symbolic'], ['clipboard', 'Clipboard', 'edit-paste-symbolic'],
@@ -191,6 +191,8 @@ export default class GuavaPreferences extends ExtensionPreferences {
             'input-keyboard-symbolic');
         this._toggle(g, 'battery-countdown', 'Battery countdown', 'A warning with a sound for the last minute of battery, then a timer on the island',
             'battery-caution-symbolic');
+        this._toggle(g, 'liquid-glass', 'Liquid glass (experimental)', 'The island, its cards and notifications show what is behind them',
+            'weather-fog-symbolic');
         this._toggle(g, 'screen-ruler', 'Screen ruler (experimental)', 'Measure what is on screen, from search or the top bar',
             'guava-ruler-symbolic');
         return page;

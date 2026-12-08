@@ -248,3 +248,15 @@
 .gl-emoji-tab { padding: 0; border-radius: 10px; font-size: 13pt; }
 .gl-emoji-tab:hover, .gl-emoji-tab:focus { background-color: rgba(255, 255, 255, 0.1); }
 .gl-emoji-tab:checked { background-color: rgba(255, 255, 255, 0.16); }
+
+/* Liquid glass: what lies on the glass is glass too, a thin wash with a lit hairline (St takes one box-shadow) */
+.gl-glass .gl-btn-soft, .gl-glass .gl-pill, .gl-glass .gl-toggle, .gl-glass .gl-card-btn, .gl-glass .gl-peek-btn,
+.gl-glass .gl-card-cue, .gl-glass .gl-emoji-entry, .gl-glass .gl-emoji-tab:checked, .gl-glass .gl-row:hover,
+.gl-glass .gl-row.gl-selected, .gl-glass .gl-app-cell:hover {
+    background-color: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+.gl-glass .gl-btn-soft:hover, .gl-glass .gl-pill:hover, .gl-glass .gl-toggle:hover, .gl-glass .gl-card-btn:hover,
+.gl-glass .gl-peek-btn:hover, .gl-glass .gl-card-cue:hover { background-color: rgba(255, 255, 255, 0.24); }
+.gl-glass .gl-toggle:checked { background-color: rgba(28, 100, 216, 0.82); }
+/* the backdrop is anything: a soft shadow keeps the quieter text readable */
+.gl-glass StLabel { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }

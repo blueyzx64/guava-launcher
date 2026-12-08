@@ -71,7 +71,7 @@ export class PillEvents {
                 this._dismissCard(id, 0, false);
                 try { a?.run(); } catch (e) { console.warn(`guava-launcher: cue: ${e.message}`); }
             },
-        });
+        }, {glass: surface.glass});
         this._d.add(() => this._stack.destroy());
         this._badge = 0;
         this._bubbles = services ? new Bubbles(surface, { services, onCard }) : null;

@@ -21,13 +21,6 @@ Supports **GNOME 50 and 51**. Tested on Fedora 44.
 - **Apps in search**: drag an app onto the left or right half of the screen to open it tiled there, or onto the middle to open it full-screen on a new workspace; right-click it to copy its uninstall command (dnf or rpm-ostree, Flatpak, AppImage) for a terminal.
 - **Extras**: shake to find the pointer, a Caps Lock badge, ruler, colour picker, text capture, Paste as, clipboard history.
 
-Everything can be switched in the extension's preferences.
-
-## Recommended
-- [Orbit global menu](https://github.com/Unmade760/orbit-global-menu): the focused app's menus in the top bar. Guava Launcher keeps the bar's
-  middle clear for the island and puts menus that do not fit behind an arrow.
-- [Dash to Dock](https://github.com/micheleg/dash-to-dock): a dock for launching and switching apps.
-
 ## Install
 ```sh
 make install   # then log out and back in

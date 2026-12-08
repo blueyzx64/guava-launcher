@@ -1,8 +1,11 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
 
 import {setGlass} from './glass/glassView.js';
+
+const descendants = (actor, cls) => actor.get_children().flatMap(c => [...c.has_style_class_name?.(cls) ? [c] : [], ...descendants(c, cls)]);
 
 /** Blur my Shell or a glass extension is drawing GNOME's surfaces: Guava leaves them alone (two effects would be stacked). */
 export function otherGlass() {
@@ -22,6 +25,18 @@ export class ShellGlass {
         this._dressed = new Map(); // actor -> its destroy handler
         this._inj = new InjectionManager();
         this._dress(Main.panel, {bar: true});
+        this._menus();
+    }
+
+    /** Every popup menu (indicators, quick settings, desktop, window, app and text field menus) passes through PopupMenu.open. */
+    _menus() {
+        this._after(PopupMenu.PopupMenu.prototype, 'open', menu => {
+            // GNOME's calendar menu is lent to the island, which is glass already
+            if (menu.box.has_style_class_name('guava-datemenu')) return;
+            this._dress(menu.box);
+            // Quick settings' pages (network, power...) open over its tiles, each a card of its own
+            if (menu === Main.panel.statusArea.quickSettings?.menu) for (const a of descendants(menu.actor, 'quick-toggle-menu')) this._dress(a);
+        });
     }
 
     _dress(actor, o) {

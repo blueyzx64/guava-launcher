@@ -440,3 +440,34 @@
 #panel.gl-glass.gl-light .panel-button:active, #panel.gl-glass.gl-light .panel-button:checked { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.18); }
 #panel.gl-glass.gl-light .gl-controls-row { background-color: rgba(255, 255, 255, 0.2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55); }
 #panel.gl-glass.gl-light .gl-controls-button:hover { background-color: rgba(0, 0, 0, 0.1); }
+/* GNOME's menus, dialogs and pop-ups on glass (ui/shellGlass.js): their fills go, text takes the two inks, and what lies on them is a
+   wash with a lit hairline. Switched-on and default controls keep GNOME's accent */
+.gl-shell.gl-glass.popup-menu-content, .gl-shell.gl-glass.quick-toggle-menu {
+    background-color: transparent; background-gradient-direction: none; border-color: transparent; box-shadow: none; color: #f8f8fa;
+}
+.gl-shell.gl-glass.gl-light StLabel, .gl-shell.gl-glass.gl-light StIcon, .gl-shell.gl-glass.gl-light StEntry,
+.gl-shell.gl-glass.gl-light StButton, .gl-shell.gl-glass.gl-light .popup-menu-item, .gl-shell.gl-glass.gl-light .quick-toggle,
+.gl-shell.gl-glass.gl-light .quick-slider .slider { color: #1c1c21; }
+.gl-shell.gl-glass.gl-light .slider { -barlevel-background-color: rgba(0, 0, 0, 0.18); -barlevel-border-color: transparent; }
+.gl-shell.gl-glass .popup-sub-menu, .gl-shell.gl-glass .popup-menu-section { background-color: transparent; box-shadow: none; border-color: transparent; }
+.gl-shell.gl-glass .quick-toggle, .gl-shell.gl-glass .quick-toggle-menu-button, .gl-shell.gl-glass .quick-settings-system-item .icon-button,
+.gl-shell.gl-glass .quick-settings-system-item .power-item, .gl-shell.gl-glass .popup-menu-item:hover, .gl-shell.gl-glass .popup-menu-item:focus,
+.gl-shell.gl-glass .popup-menu-item.selected, .gl-shell.gl-glass .popup-sub-menu {
+    background-color: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+.gl-shell.gl-glass .quick-toggle:hover, .gl-shell.gl-glass .quick-toggle-menu-button:hover,
+.gl-shell.gl-glass .quick-settings-system-item .icon-button:hover, .gl-shell.gl-glass .quick-settings-system-item .power-item:hover { background-color: rgba(255, 255, 255, 0.24); }
+.gl-shell.gl-glass.gl-light .quick-toggle, .gl-shell.gl-glass.gl-light .quick-toggle-menu-button,
+.gl-shell.gl-glass.gl-light .quick-settings-system-item .icon-button, .gl-shell.gl-glass.gl-light .quick-settings-system-item .power-item,
+.gl-shell.gl-glass.gl-light .popup-menu-item:hover, .gl-shell.gl-glass.gl-light .popup-menu-item:focus,
+.gl-shell.gl-glass.gl-light .popup-menu-item.selected, .gl-shell.gl-glass.gl-light .popup-sub-menu {
+    background-color: rgba(255, 255, 255, 0.3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+.gl-shell.gl-glass .quick-toggle:checked, .gl-shell.gl-glass .quick-toggle-menu-button:checked { background-color: -st-accent-color; }
+.gl-shell.gl-glass .quick-toggle:checked, .gl-shell.gl-glass .quick-toggle:checked StLabel, .gl-shell.gl-glass .quick-toggle:checked StIcon,
+.gl-shell.gl-glass .quick-toggle-menu-button:checked, .gl-shell.gl-glass .quick-toggle-menu-button:checked StIcon,
+.gl-shell.gl-glass .quick-toggle-menu .header .icon.active { color: -st-accent-fg-color; text-shadow: none; icon-shadow: none; }
+.gl-shell.gl-glass .popup-menu-item:checked, .gl-shell.gl-glass .popup-menu-item:active { background-color: rgba(255, 255, 255, 0.2); }
+.gl-shell.gl-glass.gl-light .popup-menu-item:checked, .gl-shell.gl-glass.gl-light .popup-menu-item:active { background-color: rgba(255, 255, 255, 0.4); }
+.gl-shell.gl-glass.gl-light .quick-slider .icon-button { background-color: transparent; }
+.gl-shell.gl-glass.gl-light .quick-slider .icon-button:hover { background-color: rgba(255, 255, 255, 0.4); }

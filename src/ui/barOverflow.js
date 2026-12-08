@@ -169,7 +169,7 @@ export class BarOverflow {
         const kind = this._dropdown ? 'moreDown' : (s.page < s.pages.length - 1) === (s.where === 'left') ? 'forward' : 'back';
         if (s.kind !== kind) {
             s.kind = kind;
-            s.glyph.set_child(icon(kind, {size: 16, color: '#ffffff'})); // in the bar: white, whatever the glass
+            s.glyph.set_child(icon(kind, {size: 16, color: null}));
         }
         s.glyph.rotation_angle_z = 0;
     }

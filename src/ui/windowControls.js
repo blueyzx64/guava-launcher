@@ -115,6 +115,7 @@ export class WindowControls {
         // Both after the controller's own handlers, which set the ink
         disposer.connect(settings, 'changed::liquid-glass', () => this._sync());
         disposer.connect(St.Settings.get(), 'notify::high-contrast', () => this._sync());
+        disposer.connect(St.Settings.get(), 'notify::color-scheme', () => this._sync());
         disposer.connect(this._wm, 'changed::button-layout', () => this._layout());
         disposer.connect(global.display, 'notify::focus-window', () => this._follow());
         disposer.add(() => this._teardown());
@@ -215,7 +216,7 @@ export class WindowControls {
         if (!b) return;
         const w = this.target;
         b.visible = Boolean(w);
-        // At bar height the pill is a wash and a hairline on the bar, in white in both styles
+        // The pill is a wash and a hairline on the bar
         if (inkMode()) b.add_style_class_name('gl-glass'); else b.remove_style_class_name('gl-glass');
         if (w) b.buttons.maximize.child.icon_name = maximized(w) || w.fullscreen ? ICONS.restore : ICONS.maximize;
     }

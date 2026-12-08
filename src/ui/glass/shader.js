@@ -4,7 +4,7 @@ import {SCENE} from '../islandShape.js';
 
 export const DECL = `
 uniform float u_w; uniform float u_h; uniform vec2 u_org; uniform vec2 u_max0; uniform vec2 u_max1; uniform vec2 u_max2;
-uniform float u_light; uniform float u_px; uniform float u_flat;
+uniform float u_light; uniform float u_px; uniform float u_flat; uniform float u_bar;
 uniform float u_shadow; uniform float u_outline; uniform float u_goo;
 ${SCENE}
 vec2 uvAt(vec2 q) { return clamp((q - u_org) / vec2(u_w, u_h), 0.0, 1.0); }
@@ -72,8 +72,8 @@ float dark = 1.0 - (1.0 - sh) * (1.0 - ring);
 vec3 g = vec3(0.0);
 if (cover > 0.0) {
     float half_ = max(min(u_rect.z, u_rect.w), 1.0);
-    float t = clamp(-d / min(48.0, half_), 0.0, 1.0), u = 1.0 - t;
-    vec2 off = bend(n, t, min(66.0, half_ * 1.4));
+    float t = clamp(-d / min(mix(48.0, 14.0, u_bar), half_), 0.0, 1.0), u = 1.0 - t; // a bar has a narrow rim
+    vec2 off = bend(n, t, min(mix(66.0, 14.0, u_bar), half_ * 1.4));
     g = vec3(softAt(p + off * 1.015).r, softAt(p + off).g, softAt(p + off * 0.985).b);
     g = mix(g, vec3(sharpAt(p + off * 1.015).r, sharpAt(p + off).g, sharpAt(p + off * 0.985).b), u * u * mix(0.5, 0.8, u_light));
     g = body(g, p + off, t);

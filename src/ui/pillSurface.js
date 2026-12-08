@@ -49,7 +49,7 @@ const OFF = [0, 0, 0, 0];
  * non-reactive chrome actor that holds a click-away scrim and the root, so one modal grab covers both.
  */
 export class PillSurface {
-    /** @param {{monitor?: {x:number, y:number, width:number, height:number}, glass?: 'dark'|'light'|null}} o monitor defaults to the primary one */
+    /** @param {{monitor?: {x:number, y:number, width:number, height:number}, glass?: 'dark'|'light'|null, onGlassBar?: boolean}} o monitor defaults to the primary one */
     constructor(o = {}) {
         const {w: W, h: H, shapeH: SH} = PILL.surface;
         this.W = W;
@@ -72,11 +72,13 @@ export class PillSurface {
         this.under.set_position(Math.round(this.cx - PILL.stack.card.w / 2), 0);
         /** Liquid glass instead of the solid fill (setting liquid-glass). */
         this.glass = o.glass ?? null;
+        this._onGlassBar = Boolean(o.onGlassBar);
         const shape = {name: 'guava-pill-shape', width: W, height: SH};
         this.shape = this.glass ? new GlassView(shape) : new ShapeView({...shape, shape: PILL_SHAPE});
         if (this.glass) {
             this.frame.add_style_class_name('gl-glass');
             if (this.glass === 'light') this.frame.add_style_class_name('gl-light');
+            if (!this._onGlassBar) this.frame.add_style_class_name('gl-darkbar');
             this.shape.setFloat('u_light', 0);
         }
         this.hit = new St.Button({name: 'guava-pill-hit', reactive: true, track_hover: true, can_focus: false});
@@ -250,8 +252,8 @@ export class PillSurface {
         const g = smooth(34, 72, v.h), F = PILL.fill;
         fx.setFloat('u_fill', ...F.rest.map((c, i) => (c + (F.open[i] - c) * g) / 255));
         fx.setFloat('u_shadow', smooth(40, 120, v.h));
-        // Light glass is for what grows out over the desktop; at bar height there is only the black bar behind (dark material)
-        if (this.glass) fx.setFloat('u_light', this.glass === 'light' ? smooth(34, 72, v.h) : 0);
+        // Over a glass bar the island is the system's style at any height; over a black bar (not Guava's) it is dark at bar height
+        if (this.glass) fx.setFloat('u_light', this.glass !== 'light' ? 0 : this._onGlassBar ? 1 : smooth(34, 72, v.h));
         // The rest look over a window (ol, hover gives the glass back), slid up out of the screen after a right click (tk)
         const ol = Math.min(1, Math.max(0, v.ol)) * (1 - Math.min(1, Math.max(0, v.hov)));
         fx.setFloat('u_outline', this._lookKind === 'outline' ? ol : 0);

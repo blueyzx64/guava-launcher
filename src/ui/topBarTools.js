@@ -26,7 +26,7 @@ const ToolButton = GObject.registerClass({GTypeName: 'GuavaToolButton'}, class T
         const own = themed?.startsWith('guava-');
         const named = own || (themed && (iconTheme ??= St.IconTheme.new()).has_icon(themed));
         this.add_child(named ? new St.Icon({...own ? {gicon: ownIcon(themed)} : {icon_name: themed}, style_class: 'system-status-icon', y_align: Clutter.ActorAlign.CENTER})
-            : icon(glyph, {size: 16, color: '#ffffff', y_align: Clutter.ActorAlign.CENTER}));
+            : icon(glyph, {size: 16, color: null, y_align: Clutter.ActorAlign.CENTER}));
         this._run = run;
     }
 

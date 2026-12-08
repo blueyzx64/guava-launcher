@@ -30,9 +30,9 @@ export function icon(name, {size = 16, color = '#f4f6f8', fill = false, ...rest}
     const box = new St.Widget(fill
         ? {layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.FILL, y_align: Clutter.ActorAlign.FILL, reactive: false, ...rest}
         : {layout_manager: new Clutter.BinLayout(), width: size, height: size, reactive: false, ...rest});
-    let css = ink(color);
+    let css = color && ink(color); // null: the colour comes from the stylesheet (items in the top bar)
     const image = new St.Icon({gicon: themeIcon(name), icon_size: size, x_expand: true, y_expand: true,
-        x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, style: `color: ${css};`});
+        x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, style: css ? `color: ${css};` : null});
     box.add_child(image);
     box.setColor = next => {
         const c = ink(next);

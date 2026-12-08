@@ -125,6 +125,7 @@ function place(x, y, w, h) {
     return box;
 }
 
+const BAR_OVERHANG = 60;
 const set1 = (p, name, v) => p.set_uniform_1f(p.get_uniform_location(name), v);
 
 // Dual Kawase (the source clamped to the part of its texture in use: textures keep headroom while a glass grows)
@@ -251,7 +252,10 @@ const CaptureEffect = GObject.registerClass({GTypeName: 'GuavaGlassEffect'}, cla
         const o = this._out;
         if (this._v.dressed) { // a widget's own box and corners, as laid out and styled now
             const actor = this.get_actor();
-            o.set_uniform_float(o.get_uniform_location('u_rect'), 4, 1, [actor.width / 2, actor.height / 2, actor.width / 2, actor.height / 2]);
+            // A bar's shape runs past its sides and top, so only its lower edge is an edge of glass
+            const m = this._v.bar ? BAR_OVERHANG : 0;
+            o.set_uniform_float(o.get_uniform_location('u_rect'), 4, 1,
+                [actor.width / 2, (actor.height - m) / 2, actor.width / 2 + m, (actor.height + m) / 2]);
             set1(o, 'u_r', Math.min(actor.get_theme_node().get_border_radius(St.Corner.TOPLEFT), actor.width / 2, actor.height / 2));
         }
         set1(o, 'u_w', w);
@@ -274,7 +278,7 @@ const CaptureEffect = GObject.registerClass({GTypeName: 'GuavaGlassEffect'}, cla
 export const GlassView = GObject.registerClass({GTypeName: 'GuavaGlassView'}, class GlassView extends Clutter.Actor {
     _init(props = {}) {
         super._init({reactive: false, ...props});
-        this._u = new Map([['u_flat', [0]]]);
+        this._u = new Map([['u_flat', [0]], ['u_bar', [0]]]);
         this.region = null;
         this._fx = new CaptureEffect(this);
         this.add_effect(this._fx);
@@ -323,30 +327,34 @@ const dressed = new WeakMap(); // widget -> {mode, effect, id}
  * Liquid glass behind any St widget, in its own rounded box: the effect draws it under the widget, so it moves and fades with it.
  * `mode` is 'dark', 'light' or null (solid, as without Guava's glass); the stylesheet clears the fill of what has gl-glass.
  */
-export function setGlass(actor, mode) {
+export function setGlass(actor, mode, {bar = false} = {}) {
     const old = dressed.get(actor);
     if ((old?.mode ?? null) === mode) return;
     if (old) {
         actor.disconnect(old.id);
         actor.remove_effect(old.effect);
+        actor.offscreen_redirect = old.redirect;
         forget(actor);
         actor.remove_style_class_name('gl-glass');
         actor.remove_style_class_name('gl-light');
     }
     if (!mode) return;
     // Every uniform of the shader is given: one left alone can keep what another glass last set in the shared program
-    const floats = [['u_light', mode === 'light' ? 1 : 0], ['u_scale', 1], ['u_flat', 1], ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0]];
-    const host = {dressed: true, region: null, _uniformsTo: p => {
+    const floats = [['u_light', mode === 'light' ? 1 : 0], ['u_scale', 1], ['u_flat', 1], ['u_bar', bar ? 1 : 0], ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0]];
+    const host = {dressed: true, bar, region: null, _uniformsTo: p => {
         for (const [name, v] of floats) set1(p, name, v);
         for (const name of ['u_orbL', 'u_orbR', 'u_caps', 'u_desk', 'u_ghost']) p.set_uniform_float(p.get_uniform_location(name), 4, 1, OFF);
     }};
     const effect = new CaptureEffect(host);
     track();
     views.add(actor);
+    // An actor kept as a picture of itself (GNOME's top bar) is only painted when it changes: glass must paint when what is behind does
+    const redirect = actor.offscreen_redirect;
+    actor.offscreen_redirect = redirect & Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY;
     actor.add_effect(effect);
     actor.add_style_class_name('gl-glass');
     if (mode === 'light') actor.add_style_class_name('gl-light');
-    dressed.set(actor, {mode, effect, id: actor.connect('destroy', () => forget(actor))});
+    dressed.set(actor, {mode, effect, redirect, id: actor.connect('destroy', () => forget(actor))});
 }
 
 function forget(actor) {

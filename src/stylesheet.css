@@ -331,12 +331,12 @@
 .gl-glass.gl-light .gl-peek-track, .gl-glass.gl-light .gl-card-track { background-color: rgba(0, 0, 0, 0.2); }
 .gl-glass.gl-light .gl-peek-fill, .gl-glass.gl-light .gl-card-fill { background-color: #1c1c21; }
 /* At bar height the island and its circles lie on the black bar: light ink there in both styles */
-.gl-glass.gl-light .gl-bar StLabel, .gl-glass.gl-light .gl-bar StIcon, .gl-glass.gl-light .gl-orb StLabel.gl-orb-time {
+.gl-glass.gl-light.gl-darkbar .gl-bar StLabel, .gl-glass.gl-light.gl-darkbar .gl-bar StIcon, .gl-glass.gl-light.gl-darkbar .gl-orb StLabel.gl-orb-time {
     color: #f8f8fa; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
-.gl-glass.gl-light .gl-bar .gl-peek-track { background-color: rgba(255, 255, 255, 0.22); }
-.gl-glass.gl-light .gl-bar .gl-peek-fill { background-color: #ffffff; }
-.gl-glass.gl-light .gl-bar .gl-peek-cue-sm { background-color: rgba(255, 255, 255, 0.14); box-shadow: none; }
+.gl-glass.gl-light.gl-darkbar .gl-bar .gl-peek-track { background-color: rgba(255, 255, 255, 0.22); }
+.gl-glass.gl-light.gl-darkbar .gl-bar .gl-peek-fill { background-color: #ffffff; }
+.gl-glass.gl-light.gl-darkbar .gl-bar .gl-peek-cue-sm { background-color: rgba(255, 255, 255, 0.14); box-shadow: none; }
 /* GNOME's calendar and notification list on the glass: the same washes and hairlines as Guava's own cards */
 .gl-glass .guava-datemenu .calendar .calendar-day,
 .gl-glass .guava-datemenu .calendar .calendar-day-heading,
@@ -428,3 +428,15 @@
 .gl-glass .gl-ocr-btn:checked, .gl-glass .gl-ocr-card-btn.gl-primary { background-color: rgba(244, 114, 182, 0.85); color: #3b0a24; text-shadow: none; }
 .gl-glass .gl-ruler-btn:checked { background-color: rgba(20, 184, 196, 0.85); color: #0b0c0e; text-shadow: none; }
 .gl-glass.gl-controls .gl-controls-row { border-radius: 14px; background-color: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+/* GNOME's top bar on glass (ui/shellGlass.js): one full-width bar in the system's style */
+#panel.gl-glass, #panel.gl-glass:overview { background-color: transparent; }
+#panel.gl-glass StLabel { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+#panel.gl-glass.gl-light StLabel { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45); }
+#panel.gl-glass.gl-light StIcon { icon-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
+#panel.gl-glass.gl-light .panel-button, #panel.gl-glass.gl-light .gl-controls-button { color: #1c1c21; }
+#panel.gl-glass.gl-light .panel-button.screen-recording-indicator, #panel.gl-glass.gl-light .panel-button.screen-sharing-indicator { color: #fafafb; }
+#panel.gl-glass.gl-light .panel-button#panelActivities .workspace-dot { background-color: #1c1c21; }
+#panel.gl-glass.gl-light .panel-button:hover, #panel.gl-glass.gl-light .panel-button:focus { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.1); }
+#panel.gl-glass.gl-light .panel-button:active, #panel.gl-glass.gl-light .panel-button:checked { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.18); }
+#panel.gl-glass.gl-light .gl-controls-row { background-color: rgba(255, 255, 255, 0.2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55); }
+#panel.gl-glass.gl-light .gl-controls-button:hover { background-color: rgba(0, 0, 0, 0.1); }

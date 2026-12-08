@@ -160,7 +160,6 @@ export class Controller {
         // GNOME 51 also emits monitors-changed with an unchanged layout, and a rebuild drops an open panel
         d.connect(this._settings, 'changed::liquid-glass', () => this._buildPill());
         d.connect(St.Settings.get(), 'notify::high-contrast', () => this._buildPill());
-        d.connect(St.Settings.get(), 'notify::color-scheme', () => { if (this._pill.glass) this._buildPill(); });
         d.connect(Main.extensionManager, 'extension-state-changed', () => { if (otherGlass() !== this._otherGlass) this._buildPill(); });
         d.add(() => { this._shellGlass?.destroy(); this._shellGlass = null; });
         d.connect(Main.layoutManager, 'monitors-changed', () => { if (this._monitorKey() !== this._pillMonitor) this._buildPill(); });
@@ -307,13 +306,14 @@ export class Controller {
         this._pill?.destroy();
         // High contrast wants solid surfaces
         const on = this._settings.get_boolean('liquid-glass') && !St.Settings.get().high_contrast;
-        const glass = on ? (St.Settings.get().color_scheme === St.SystemColorScheme.PREFER_DARK ? 'dark' : 'light') : null;
+        // One material in both system styles (nothing to rebuild when it changes): what is behind is what differs
+        const glass = on ? 'dark' : null;
         setInk(glass);
         // GNOME's own surfaces, unless a blur or glass extension draws them
         this._shellGlass?.destroy();
         this._otherGlass = otherGlass();
-        this._shellGlass = glass && !this._otherGlass ? new ShellGlass(glass) : null;
-        this._pill = new PillSurface({glass, onGlassBar: Boolean(this._shellGlass)});
+        this._shellGlass = glass && !this._otherGlass ? new ShellGlass() : null;
+        this._pill = new PillSurface({glass});
         const desk = fn => () => this._afterOverview(fn);
         this._peeks = new PillEvents(this._pill, {dnd: this._dndSource?.on ?? false, services: this._services, onCard: () => this._syncCard(),
             onVisible: on => { if (this._barHide) this._barHide.islandOut = on; },

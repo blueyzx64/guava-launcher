@@ -19,18 +19,16 @@ export const PILL = freeze({
     // 'press' is an ease-out, not a spring
     // 140 ms after an alert peeks, the pill's centre is released at -700 px/s on the peek spring
     alertNudge: {delayMs: 140, velocity: -700},
-    // Gel-like but quick: what arrives overshoots a little; what leaves does not
+    // Quick and calm: short, at most a hint of bounce
     spring: {
         press: {duration: 0.14},
-        rebound: {duration: 0.36, bounce: 0.3}, // let go after a press
-        materialize: {duration: 0.36, bounce: 0.18}, // a GNOME surface arriving on glass (ui/glass/motion.js)
         snap: {duration: 0.24, bounce: 0},
-        fast: {duration: 0.28, bounce: 0.1},
-        open: {duration: 0.36, bounce: 0.16},
-        close: {duration: 0.28, bounce: 0},
-        morph: {duration: 0.34, bounce: 0.13},
-        peek: {duration: 0.36, bounce: 0.16},
-        detach: {duration: 0.36, bounce: 0.18},
+        fast: {duration: 0.22, bounce: 0},
+        open: {duration: 0.30, bounce: 0.06},
+        close: {duration: 0.24, bounce: 0},
+        morph: {duration: 0.28, bounce: 0.04},
+        peek: {duration: 0.28, bounce: 0.06},
+        detach: {duration: 0.28, bounce: 0.06},
         overview: {duration: 0.30, bounce: 0},
         release: {duration: 0.28, bounce: 0},
         outline: {duration: 0.30, bounce: 0},

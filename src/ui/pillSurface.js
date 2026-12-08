@@ -6,7 +6,6 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {badgeText} from '../model/pillStack.js';
 import {PILL} from '../model/pillTokens.js';
 import {GlassView} from './glass/glassView.js';
-import {flexOn} from './glass/motion.js';
 import {PILL_SHAPE} from './islandShape.js';
 import {ShapeView} from './shapeView.js';
 import {Springs} from './springs.js';
@@ -50,7 +49,7 @@ const OFF = [0, 0, 0, 0];
  * non-reactive chrome actor that holds a click-away scrim and the root, so one modal grab covers both.
  */
 export class PillSurface {
-    /** @param {{monitor?: {x:number, y:number, width:number, height:number}, glass?: 'dark'|'light'|null, onGlassBar?: boolean}} o monitor defaults to the primary one */
+    /** @param {{monitor?: {x:number, y:number, width:number, height:number}, glass?: 'dark'|null}} o monitor defaults to the primary one */
     constructor(o = {}) {
         const {w: W, h: H, shapeH: SH} = PILL.surface;
         this.W = W;
@@ -73,15 +72,10 @@ export class PillSurface {
         this.under.set_position(Math.round(this.cx - PILL.stack.card.w / 2), 0);
         /** Liquid glass instead of the solid fill (setting liquid-glass). */
         this.glass = o.glass ?? null;
-        this._onGlassBar = Boolean(o.onGlassBar);
         const shape = {name: 'guava-pill-shape', width: W, height: SH};
         this.shape = this.glass ? new GlassView(shape) : new ShapeView({...shape, shape: PILL_SHAPE});
         if (this.glass) {
             this.frame.add_style_class_name('gl-glass');
-            if (this.glass === 'light') this.frame.add_style_class_name('gl-light');
-            if (!this._onGlassBar) this.frame.add_style_class_name('gl-darkbar');
-            this.shape.setFloat('u_light', 0);
-            flexOn(this.frame);
         }
         this.hit = new St.Button({name: 'guava-pill-hit', reactive: true, track_hover: true, can_focus: false});
         // Prebuilt peek views live here, above the hit area so an alert's buttons can be clicked; the layer itself takes no input
@@ -214,7 +208,7 @@ export class PillSurface {
         this._springs.to({tk: on ? 1 : 0}, PILL.spring.snap);
     }
 
-    setPress(on) { this._springs.to({prs: on ? 1 : 0}, on ? PILL.spring.press : PILL.spring.rebound); }
+    setPress(on) { this._springs.to({prs: on ? 1 : 0}, on ? PILL.spring.press : PILL.spring.snap); }
 
     /** Orbs as {x, y, r, k} in actor pixels, or null to hide. */
     setOrbs(left, right) {
@@ -254,13 +248,6 @@ export class PillSurface {
         const g = smooth(34, 72, v.h), F = PILL.fill;
         fx.setFloat('u_fill', ...F.rest.map((c, i) => (c + (F.open[i] - c) * g) / 255));
         fx.setFloat('u_shadow', smooth(40, 120, v.h));
-        // Over a glass bar the island is the system's style at any height; over a black bar (not Guava's) it is dark at bar height
-        if (this.glass) {
-            fx.setFloat('u_light', this.glass !== 'light' ? 0 : this._onGlassBar ? 1 : smooth(34, 72, v.h));
-            // The rim bends harder the further the shape still has to go, and relaxes as it arrives
-            const t = this._target, away = Math.abs(t.w - v.w) / Math.max(t.w, v.w, 1) + Math.abs(t.h - v.h) / Math.max(t.h, v.h, 1);
-            fx.setFloat('u_gel', 1 + Math.min(1, away));
-        }
         // The rest look over a window (ol, hover gives the glass back), slid up out of the screen after a right click (tk)
         const ol = Math.min(1, Math.max(0, v.ol)) * (1 - Math.min(1, Math.max(0, v.hov)));
         fx.setFloat('u_outline', this._lookKind === 'outline' ? ol : 0);

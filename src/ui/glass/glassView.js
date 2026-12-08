@@ -262,7 +262,6 @@ const CaptureEffect = GObject.registerClass({GTypeName: 'GuavaGlassEffect'}, cla
                 [actor.width / 2, (actor.height - m) / 2, actor.width / 2 + m, (actor.height + m) / 2]);
             set1(o, 'u_r', Math.min(actor.get_theme_node().get_border_radius(St.Corner.TOPLEFT), actor.width / 2, actor.height / 2));
         }
-        if (this._v.dressed) set1(o, 'u_gel', this._v.gel ?? 1);
         set1(o, 'u_w', w);
         set1(o, 'u_h', h);
         o.set_uniform_float(o.get_uniform_location('u_org'), 2, 1, [x, y]);
@@ -283,7 +282,7 @@ const CaptureEffect = GObject.registerClass({GTypeName: 'GuavaGlassEffect'}, cla
 export const GlassView = GObject.registerClass({GTypeName: 'GuavaGlassView'}, class GlassView extends Clutter.Actor {
     _init(props = {}) {
         super._init({reactive: false, ...props});
-        this._u = new Map([['u_flat', [0]], ['u_lens', [0]], ['u_bar', [0]], ['u_gel', [1]], ['u_deep', [0]]]);
+        this._u = new Map([['u_flat', [0]], ['u_lens', [0]], ['u_bar', [0]], ['u_deep', [0]]]);
         this.region = null;
         this._fx = new CaptureEffect(this);
         this.add_effect(this._fx);
@@ -317,21 +316,21 @@ export const GlassView = GObject.registerClass({GTypeName: 'GuavaGlassView'}, cl
 const OFF = [0, 0, 0, 0];
 
 /** A plain rounded box of glass of a fixed size (the notification cards). */
-export function glassBox(w, h, r, light = false) {
+export function glassBox(w, h, r) {
     const g = new GlassView({width: w, height: h});
     for (const u of ['u_orbL', 'u_orbR', 'u_caps', 'u_desk', 'u_ghost']) g.setFloat(u, ...OFF);
     g.setFloat('u_rect', w / 2, h / 2, w / 2, h / 2);
     g.setFloat('u_r', r);
-    for (const [u, value] of [['u_scale', 1], ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0], ['u_light', light ? 1 : 0]]) g.setFloat(u, value);
+    for (const [u, value] of [['u_scale', 1], ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0]]) g.setFloat(u, value);
     return g;
 }
 
 const dressed = new WeakMap(); // widget -> {mode, effect, id}
 
 // Every uniform of the shader is given: one left alone can keep what another glass last set in the shared program
-function uniforms(p, mode, bar, lens, deep = false) {
-    const floats = [['u_light', mode === 'light' ? 1 : 0], ['u_scale', 1], ['u_flat', 1], ['u_lens', lens ? 1 : 0], ['u_bar', bar ? 1 : 0],
-        ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0], ['u_gel', 1], ['u_deep', deep ? 1 : 0]];
+function uniforms(p, bar, lens, deep) {
+    const floats = [['u_scale', 1], ['u_flat', 1], ['u_lens', lens ? 1 : 0], ['u_bar', bar ? 1 : 0],
+        ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0], ['u_deep', deep ? 1 : 0]];
     for (const [name, v] of floats) set1(p, name, v);
     for (const name of ['u_orbL', 'u_orbR', 'u_caps', 'u_desk', 'u_ghost']) p.set_uniform_float(p.get_uniform_location(name), 4, 1, OFF);
 }
@@ -341,10 +340,9 @@ function uniforms(p, mode, bar, lens, deep = false) {
  * its own, so forty keys cost forty draws.
  */
 export const LensEffect = GObject.registerClass({GTypeName: 'GuavaLensEffect'}, class LensEffect extends Clutter.Effect {
-    _init(surface, mode) {
+    _init(surface) {
         super._init();
         this._surface = surface;
-        this._mode = mode;
         this._from = null; // the surface's copy this pipeline reads: remade when the surface grows
         this._out = null;
     }
@@ -364,7 +362,7 @@ export const LensEffect = GObject.registerClass({GTypeName: 'GuavaLensEffect'}, 
                 this._out.set_layer_filters(i, Cogl.PipelineFilter.LINEAR, Cogl.PipelineFilter.LINEAR);
                 this._out.set_layer_wrap_mode(i, Cogl.PipelineWrapMode.CLAMP_TO_EDGE);
             }
-            uniforms(this._out, this._mode, false, false);
+            uniforms(this._out, false, false, dressed.get(this._surface).deep);
         }
         const o = this._out, [w, h] = [actor.width, actor.height], [vx, vy, W, H] = fx._vis;
         const [x, y] = actor.get_transformed_position(), [sx, sy] = this._surface.get_transformed_position();
@@ -390,7 +388,7 @@ export const LensEffect = GObject.registerClass({GTypeName: 'GuavaLensEffect'}, 
 
 /**
  * Liquid glass behind any St widget, in its own rounded box: the effect draws it under the widget, so it moves and fades with it.
- * `mode` is 'dark', 'light' or null (solid, as without Guava's glass); the stylesheet clears the fill of what has gl-glass.
+ * `mode` is 'dark' or null (solid, as without Guava's glass); the stylesheet clears the fill of what has gl-glass.
  */
 export function setGlass(actor, mode, {bar = false, lens = bar, deep = false} = {}) {
     const old = dressed.get(actor);
@@ -402,10 +400,9 @@ export function setGlass(actor, mode, {bar = false, lens = bar, deep = false} = 
         release(old.held);
         forget(actor);
         actor.remove_style_class_name('gl-glass');
-        actor.remove_style_class_name('gl-light');
     }
     if (!mode) return;
-    const host = {dressed: true, bar, region: null, _uniformsTo: p => uniforms(p, mode, bar, lens, deep)};
+    const host = {dressed: true, bar, region: null, _uniformsTo: p => uniforms(p, bar, lens, deep)};
     const effect = new CaptureEffect(host);
     track();
     views.add(actor);
@@ -414,9 +411,8 @@ export function setGlass(actor, mode, {bar = false, lens = bar, deep = false} = 
     actor.offscreen_redirect = redirect & Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY;
     actor.add_effect(effect);
     actor.add_style_class_name('gl-glass');
-    if (mode === 'light') actor.add_style_class_name('gl-light');
     const held = hold(actor.get_parent());
-    dressed.set(actor, {mode, effect, redirect, held, id: actor.connect('destroy', () => {
+    dressed.set(actor, {mode, effect, redirect, held, deep, id: actor.connect('destroy', () => {
         release(held);
         forget(actor);
     })});
@@ -458,14 +454,6 @@ function release(held) {
         for (const id of k.ids) actor.disconnect(id);
         actor.offscreen_redirect = k.redirect;
     }
-}
-
-/** How hard a dressed widget's rim bends: 1 at rest, more while it is arriving. */
-export function setGel(actor, gel) {
-    const d = dressed.get(actor);
-    if (!d) return;
-    d.effect._v.gel = gel;
-    actor.queue_redraw();
 }
 
 function forget(actor) {

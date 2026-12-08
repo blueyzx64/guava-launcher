@@ -4,29 +4,24 @@ import {SCENE} from '../islandShape.js';
 
 export const DECL = `
 uniform float u_w; uniform float u_h; uniform vec2 u_org; uniform vec2 u_max0; uniform vec2 u_max1; uniform vec2 u_max2;
-uniform float u_light; uniform float u_px; uniform float u_flat; uniform float u_lens; uniform float u_bar;
-uniform float u_shadow; uniform float u_outline; uniform float u_goo; uniform float u_gel; uniform float u_deep;
+uniform float u_px; uniform float u_flat; uniform float u_lens; uniform float u_bar;
+uniform float u_shadow; uniform float u_outline; uniform float u_goo; uniform float u_deep;
 ${SCENE}
 vec2 uvAt(vec2 q) { return clamp((q - u_org) / vec2(u_w, u_h), 0.0, 1.0); }
 vec3 softAt(vec2 q) { return texture2D(cogl_sampler0, uvAt(q) * u_max0).rgb; }
 vec3 sharpAt(vec2 q) { return texture2D(cogl_sampler1, uvAt(q) * u_max1).rgb; }
 vec3 farAt(vec2 q) { return texture2D(cogl_sampler2, uvAt(q) * u_max2).rgb; }
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-// light glass is a thin pale tint, deeper only over dark content so dark text still reads: never a white veil over everything
-vec3 pale(vec3 g, float behind) {
-    return mix(g, vec3(0.96, 0.96, 0.98), mix(0.56, 0.18, smoothstep(0.05, 0.7, behind)));
-}
-// dark glass: a soft ceiling on brightness
+// a soft ceiling on brightness, so light text reads over white windows too
 vec3 tone(vec3 g, float top) {
     float y = lum(g), k = top * 0.86;
     vec3 dk = y > k ? g * ((k + (top - k) * (1.0 - exp(-(y - k) / (top - k)))) / y) : g;
-    dk *= min(1.0, 0.64 / max(max(dk.r, max(dk.g, dk.b)), 0.001)); // a pure red or blue is bright to the eye at low luminance
-    return mix(dk, pale(g, y), u_light);
+    return dk * min(1.0, 0.64 / max(max(dk.r, max(dk.g, dk.b)), 0.001)); // a pure red or blue is bright to the eye at low luminance
 }
 // the rim's lens: how far inward the sample comes from (t: 0 at the edge, 1 where the face is flat). Steeper than one px per px
-// at the very edge, so what is behind folds back along the rim as it does in thick glass; u_gel > 1 while the glass is moving
+// at the very edge, so what is behind folds back along the rim as it does in thick glass
 vec2 bend(vec2 n, float t, float amp) {
-    return -n * amp * pow(1.0 - t, 3.0) * u_gel;
+    return -n * amp * pow(1.0 - t, 3.0);
 }
 // the card's own material at q, from an already bent sample g
 vec3 body(vec3 g, vec2 q, float t) {
@@ -34,8 +29,8 @@ vec3 body(vec3 g, vec2 q, float t) {
     vec3 far = farAt(q);
     g = mix(g, far, mix(0.36 * smoothstep(0.15, 0.8, t), 0.9, u_deep));
     // only a touch more colour than what is behind: a stronger boost clips channels and turns skin and brown to magenta
-    g = clamp(mix(vec3(lum(g)), g, mix(1.08, 1.18, u_light)), 0.0, 1.0);
-    g = mix(g, vec3(0.07, 0.07, 0.09), (0.08 + 0.22 * u_deep) * (1.0 - u_light));
+    g = clamp(mix(vec3(lum(g)), g, 1.08), 0.0, 1.0);
+    g = mix(g, vec3(0.07, 0.07, 0.09), 0.08 + 0.22 * u_deep);
     return tone(g, 0.38);
 }
 // the lit hairline and soft lip along an edge
@@ -44,10 +39,10 @@ vec3 edge(vec3 g, float d, vec2 n, vec3 env, float child) {
     float d1 = dot(n, vec2(-0.55, -0.835));
     float key = pow(max(d1, 0.0), 2.0), back = pow(max(-d1, 0.0), 3.0);
     float line = 1.0 - smoothstep(0.5, 1.6, -d);
-    float hair = mix(mix(0.12, 0.06, bright) + 0.56 * key + 0.40 * back, 0.18 + 0.62 * key + 0.36 * back, u_light) * mix(1.0, 0.7, child);
+    float hair = (mix(0.12, 0.06, bright) + 0.56 * key + 0.40 * back) * mix(1.0, 0.7, child);
     vec3 lit = mix(vec3(1.0), clamp(env * 1.9, 0.0, 1.0), 0.35);
     g = mix(g, lit, clamp(line * hair, 0.0, 1.0));
-    return mix(g, lit, (1.0 - smoothstep(0.0, mix(6.0, 4.0, child), -d)) * mix(1.0, 0.7, child) * mix(0.07 + 0.22 * key + 0.12 * back, 0.04 + 0.22 * key + 0.12 * back, u_light));
+    return mix(g, lit, (1.0 - smoothstep(0.0, mix(6.0, 4.0, child), -d)) * mix(1.0, 0.7, child) * (0.07 + 0.22 * key + 0.12 * back));
 }`;
 
 export const CODE = `
@@ -61,10 +56,10 @@ float cover = clamp(0.5 - d / u_px, 0.0, 1.0);
 vec3 env = softAt(p + n * max(9.0 - d, 3.0));
 float bright = smoothstep(0.40, 0.85, lum(env));
 // outside: shadow and a ring only next to bright content, as black with that much alpha
-float shade = mix(0.30 - 0.14 * bright, 0.14, u_light);
+float shade = 0.30 - 0.14 * bright;
 float sh = 0.0;
 if (u_shadow > 0.01) sh = u_shadow * shade * mix(0.5, 1.0, bright) * (1.0 - smoothstep(-12.0, 30.0, pillScene(p - vec2(0.0, 8.0))));
-float ring = (1.0 - smoothstep(0.2, 1.6, d)) * mix(0.20, 0.12, u_light) * bright;
+float ring = (1.0 - smoothstep(0.2, 1.6, d)) * 0.20 * bright;
 float dark = 1.0 - (1.0 - sh) * (1.0 - ring);
 vec3 g = vec3(0.0);
 if (cover > 0.0) {
@@ -72,7 +67,7 @@ if (cover > 0.0) {
     float t = clamp(-d / min(48.0, half_), 0.0, 1.0), u = 1.0 - t;
     vec2 off = bend(n, clamp(-d / min(24.0, half_), 0.0, 1.0), min(24.0, half_ * 0.8));
     g = vec3(softAt(p + off * 1.04).r, softAt(p + off).g, softAt(p + off * 0.96).b);
-    g = mix(g, vec3(sharpAt(p + off * 1.04).r, sharpAt(p + off).g, sharpAt(p + off * 0.96).b), u * mix(0.85, 0.9, u_light));
+    g = mix(g, vec3(sharpAt(p + off * 1.04).r, sharpAt(p + off).g, sharpAt(p + off * 0.96).b), u * 0.85);
     g = body(g, p + off, t);
     // Thin glass (the top bar, the docks, the island at rest) is a lens, not a frosted card: only lightly blurred, sharp at the
     // rim, which bends hard, under a 29 % tint
@@ -85,7 +80,7 @@ if (cover > 0.0) {
         vec3 clear = vec3(sharpAt(p + lo * 1.05).r, sharpAt(p + lo).g, sharpAt(p + lo * 0.95).b);
         clear = mix(softAt(p + lo), clear, lu * lu * 0.75);
         clear = clamp(mix(vec3(lum(clear)), clear, 1.15), 0.0, 1.0);
-        g = mix(g, mix(mix(clear, vec3(0.0), 0.29), pale(clear, lum(farAt(p))), u_light), lens);
+        g = mix(g, mix(clear, vec3(0.0), 0.29), lens);
     }
     g = min(mix(edge(g, d, n, env, 0.0), g, u_bar), 1.0); // the top bar has no lit edge along its foot
 }

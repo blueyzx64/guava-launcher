@@ -3,7 +3,7 @@ import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {GLYPHS} from '../model/icons.js';
+import {THEME_ICONS} from '../model/icons.js';
 import {noticeTitle, osdLabel, peekSize, tileColor} from '../model/pillPeeks.js';
 import {PILL} from '../model/pillTokens.js';
 import {icon} from './icon.js';
@@ -312,7 +312,7 @@ export class PeekViews {
             const real = Boolean(ev.gicon);
             if (gicon.visible !== real) { gicon.visible = real; glyph.visible = !real; }
             if (real) gicon.gicon = ev.gicon;
-            glyph.setGlyph(GLYPHS[ev.icon] ? ev.icon : 'warning');
+            glyph.setGlyph(THEME_ICONS[ev.icon] ? ev.icon : 'warning');
             // linear-gradient(tint, tint mixed 62 % with black)
             if (ev.tint) setStyle(tile, `background-gradient-start: ${ev.tint}; background-gradient-end: ${darken(ev.tint, 0.62)};`); else setStyle(tile, '');
             title.text = ev.title ?? '';
@@ -368,7 +368,7 @@ export class PeekViews {
                 setStyle(thumb, 'background-color: rgba(255,255,255,0.10); border-radius: 5px;');
                 setPicture(thumb, GLib.filename_to_uri(ev.thumb, null), {w: 20, h: 20, radius: 5});
             }
-            else { glyph.setGlyph(GLYPHS[ev.icon] ? ev.icon : 'clipboard'); glyph.setColor(ev.tint ?? '#f4f6f8'); }
+            else { glyph.setGlyph(THEME_ICONS[ev.icon] ? ev.icon : 'clipboard'); glyph.setColor(ev.tint ?? '#f4f6f8'); }
             title.text = ev.title ?? 'Copied';
             bodyText = ev.body ?? '';
             const acts = (ev.actions ?? []).slice(0, btns.length);

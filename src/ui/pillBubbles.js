@@ -55,7 +55,7 @@ export class Bubbles {
         const o = new St.Button({style_class: 'gl-orb', reactive: true, can_focus: true, width: SIZE, height: SIZE, opacity: 0, translation_y: PARK});
         o.set_pivot_point(0.5, 0.5);
         const body = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
-        o._glyph = icon('timer', {size: B.glyph, stroke: 2, fill: true});
+        o._glyph = icon('timer', {size: B.glyph, fill: true});
         o._time = new St.Label({style_class: 'gl-orb-time', x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, visible: false});
         // A download's total size is unknown, so the ring shows a quarter that turns a step each time the file grows
         o._ring = new St.DrawingArea({width: 22, height: 22, visible: false, x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
@@ -102,8 +102,8 @@ export class Bubbles {
     _makeCaps() {
         const c = new St.Widget({name: 'guava-pill-caps', width: SIZE, height: SIZE, reactive: false, opacity: 0, translation_y: PARK, layout_manager: new Clutter.BinLayout()});
         c.set_pivot_point(0.5, 0.5);
-        c._white = icon('caps', {size: PILL.caps.glyph, color: '#ffffff', stroke: 2, fill: true});
-        c._green = icon('caps', {size: PILL.caps.glyph, color: '#30d158', stroke: 2, fill: true});
+        c._white = icon('caps', {size: PILL.caps.glyph, color: '#ffffff', fill: true});
+        c._green = icon('caps', {size: PILL.caps.glyph, color: '#30d158', fill: true});
         c.add_child(c._white);
         c.add_child(c._green);
         c._last = {};
@@ -115,7 +115,7 @@ export class Bubbles {
         const c = new St.Button({name: 'guava-pill-desktop', style_class: 'gl-orb', reactive: true, can_focus: true, width: SIZE, height: SIZE,
             opacity: 0, translation_y: PARK, accessible_name: 'Hidden windows'});
         c.set_pivot_point(0.5, 0.5);
-        c.set_child(icon('desktop', {size: B.glyph, color: '#f4f6f8', stroke: 2, x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER}));
+        c.set_child(icon('desktop', {size: B.glyph, color: '#f4f6f8', x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER}));
         c._last = {};
         c._clickId = c.connect('clicked', () => this.openCard('d'));
         this._s.content.add_child(c);

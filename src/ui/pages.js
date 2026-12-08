@@ -142,7 +142,7 @@ export function buildSearchPage({island, sz, services, query, tooltip}) {
 
     const field = hbox('spacing: 10px; padding: 0 8px;');
     field.set_height(44);
-    field.add_child(icon(ICON.search, {size: 18, color: 'rgba(235,235,245,0.6)', stroke: 1.9, y_align: CENTER}));
+    field.add_child(icon(ICON.search, {size: 18, color: 'rgba(235,235,245,0.6)', y_align: CENTER}));
     const entry = new St.Entry({style_class: 'gl-search-entry', hint_text: 'Search apps, files and tools', can_focus: true, x_expand: true, y_align: CENTER,
         text: query, accessible_name: 'Search'});
     field.add_child(entry);

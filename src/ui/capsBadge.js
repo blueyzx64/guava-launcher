@@ -37,8 +37,8 @@ export class CapsBadge {
         this._keymap = seat.get_keymap?.() ?? null;
         // the circle's two glyphs (ui/pillBubbles.js), stacked: one fades into the other
         const glyphs = new St.Widget({layout_manager: new Clutter.BinLayout(), width: 16, height: 16}); // the glyphs fill it
-        this._white = icon('caps', {size: 14, color: '#ffffff', stroke: 2, fill: true});
-        this._green = icon('caps', {size: 14, color: '#30d158', stroke: 2, fill: true});
+        this._white = icon('caps', {size: 14, color: '#ffffff', fill: true});
+        this._green = icon('caps', {size: 14, color: '#30d158', fill: true});
         glyphs.add_child(this._white);
         glyphs.add_child(this._green);
         this._badge = new St.Bin({style_class: 'gl-caps-badge', reactive: false, visible: false, opacity: 0, child: glyphs});

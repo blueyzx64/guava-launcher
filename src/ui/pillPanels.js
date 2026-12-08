@@ -141,7 +141,7 @@ export class PillPanels {
 
     _warm() {
         // The calendar too: its first opening restyles GNOME's calendar
-        const todo = ['search', 'apps', 'clipboard', ...(this._services.calendar ? ['calendarCard'] : [])];
+        const todo = ['search', 'apps', 'clipboard', 'emoji', ...(this._services.calendar ? ['calendarCard'] : [])];
         this._warmId = GLib.idle_add(GLib.PRIORITY_LOW, () => {
             const state = todo.shift();
             const opts = state === 'clipboard' ? {entries: this._services.clip.history.length} : state === 'calendarCard' ? this._cardOpts(state) : {};
@@ -216,10 +216,11 @@ export class PillPanels {
     _cached(state, sz, reuse) {
         const svc = this._services;
         let page = this._cache.get(state);
-        if (page && state !== 'clipboard' && state !== 'calendarCard' && page.appsVersion !== svc.apps.version) { this._cache.delete(state); page.destroy(); page = null; }
+        if (page && state !== 'clipboard' && state !== 'calendarCard' && state !== 'emoji' && page.appsVersion !== svc.apps.version) { this._cache.delete(state); page.destroy(); page = null; }
         if (!page) {
             const args = {island: this, sz, services: svc, tooltip: this.tooltip};
             const body = state === 'search' ? buildSearchPage({...args, query: ''}) : state === 'clipboard' ? buildClipCard(args)
+                : state === 'emoji' ? buildEmojiCard(args)
                 : state === 'calendarCard' ? cardPage(state, args) : buildAppsPage(args);
             page = this._holder(body, sz);
             page.appsVersion = svc.apps.version;
@@ -261,7 +262,7 @@ export class PillPanels {
         case 'apps': return this._cached('apps', sz, null);
         case 'paste': return this._mount(this._holder(buildPastePage({...args, text: opts.text}), sz));
         case 'clipboard': return this._cached('clipboard', sz, p => p.hooks.refresh?.());
-        case 'emoji': return this._mount(this._holder(buildEmojiCard(args), sz));
+        case 'emoji': return this._cached('emoji', sz, p => p.hooks.refresh());
         // Kept: GNOME's calendar moves into it once (moving it restyles the whole calendar)
         case 'calendarCard': return this._cached('calendarCard', sz, p => { p.body?.set_size(sz.w, sz.h); p.hooks.refresh?.(); });
         case 'imagePick': return this._mount(this._holder(buildImagePick({...args, pick: opts.pick,

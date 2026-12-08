@@ -67,11 +67,10 @@ export function buildEmojiCard({island, services}) {
     });
 
     const used = () => ({title: 'Recently used', list: recent().map(char => ({char, name: char}))});
-    const all = [used(), ...emojiGroups()];
     const tabsFor = [
-        {tab: '🕘', title: 'Recently used', sections: [used()]},
-        {tab: 'All', title: 'All', sections: all},
-        ...emojiGroups().map(g => ({tab: g.tab, title: g.title, sections: [g]})),
+        {tab: '🕘', title: 'Recently used', sections: () => [used()]},
+        {tab: 'All', title: 'All', sections: () => [used(), ...emojiGroups()]},
+        ...emojiGroups().map(g => ({tab: g.tab, title: g.title, sections: () => [g]})),
     ];
     const buttons = tabsFor.map((t, i) => {
         const b = new St.Button({style_class: 'gl-emoji-tab', label: t.tab, can_focus: true, accessible_name: t.title, x_expand: true, height: 32});
@@ -79,9 +78,11 @@ export function buildEmojiCard({island, services}) {
         tabs.add_child(b);
         return b;
     });
+    let drawn = null; // what the grid shows as it was opened: the recently used, or null once anything else is shown
     const select = i => {
+        drawn = i === 1 ? recent().join() : null;
         buttons.forEach((b, j) => (i === j ? b.add_style_pseudo_class('checked') : b.remove_style_pseudo_class('checked')));
-        fill(tabsFor[i].sections, 'Nothing used yet');
+        fill(tabsFor[i].sections(), 'Nothing used yet');
     };
     const first = 1; // All, which begins with the recently used
     select(first);
@@ -89,6 +90,7 @@ export function buildEmojiCard({island, services}) {
     entry.clutter_text.connect('text-changed', () => {
         const q = entry.get_text();
         if (!q.trim()) { select(first); return; }
+        drawn = null;
         buttons.forEach(b => b.remove_style_pseudo_class('checked'));
         fill([{title: 'Results', list: searchEmoji(q)}], 'No emoji by that name');
     });
@@ -99,6 +101,12 @@ export function buildEmojiCard({island, services}) {
         copy(shown[0].char);
         return Clutter.EVENT_STOP;
     });
-    p.hooks = {entry};
+    // The card is kept between openings (building its grid stalls the opening): redrawn only when it would differ
+    const refresh = () => {
+        if (entry.get_text()) entry.set_text('');
+        else if (drawn !== recent().join()) select(first);
+        else scroll.vadjustment.value = 0;
+    };
+    p.hooks = {entry, refresh};
     return p;
 }

@@ -74,6 +74,7 @@ export class PillSurface {
         this.glass = o.glass ?? null;
         const shape = {name: 'guava-pill-shape', width: W, height: SH};
         this.shape = this.glass ? new GlassView(shape) : new ShapeView({...shape, shape: PILL_SHAPE});
+        if (this.glass) this.shape.most = [W, SH];
         if (this.glass) {
             this.frame.add_style_class_name('gl-glass');
         }

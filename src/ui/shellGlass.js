@@ -1,4 +1,7 @@
+import Shell from 'gi://Shell';
+import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as Background from 'resource:///org/gnome/shell/ui/background.js';
 import * as IbusCandidatePopup from 'resource:///org/gnome/shell/ui/ibusCandidatePopup.js';
 import * as Keyboard from 'resource:///org/gnome/shell/ui/keyboard.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
@@ -35,6 +38,7 @@ export class ShellGlass {
         this._dressed = new Map();
         this._lenses = new Map(); // button on a glass (keyboard keys, keyboard light levels) -> its lens
         this._inj = new InjectionManager();
+        this._walls = []; // [widget, BackgroundManager] behind the overview, one per monitor
         this._signals = [];
         // For what GNOME draws without a widget of its own to dress (the keyboard's extra keys)
         Main.uiGroup.add_style_class_name('gl-shell-on');
@@ -45,8 +49,34 @@ export class ShellGlass {
         this._overview();
     }
 
-    /** The overview: search entry and result cards, the docks, workspace thumbnails, app folders, window titles. */
+    /**
+     * The overview stands on the wallpaper, blurred and dimmed, instead of GNOME's flat grey: one copy of the background per
+     * monitor behind everything in it (GNOME's lock screen does the same).
+     */
+    _wallpaper() {
+        this._clearWallpaper();
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        for (const [i, m] of Main.layoutManager.monitors.entries()) {
+            const widget = new St.Widget({x: m.x, y: m.y, width: m.width, height: m.height});
+            Main.layoutManager.overviewGroup.insert_child_at_index(widget, 0);
+            const manager = new Background.BackgroundManager({container: widget, monitorIndex: i, controlPosition: false});
+            widget.add_effect(new Shell.BlurEffect({radius: 60 * scale, brightness: 0.6}));
+            this._walls.push([widget, manager]);
+        }
+    }
+
+    _clearWallpaper() {
+        for (const [widget, manager] of this._walls) {
+            manager.destroy();
+            widget.destroy();
+        }
+        this._walls = [];
+    }
+
+    /** The overview: its backdrop, search entry and result cards, the docks, workspace thumbnails, app folders, window titles. */
     _overview() {
+        this._wallpaper();
+        this._connect(Main.layoutManager, 'monitors-changed', () => this._wallpaper());
         const controls = Main.overview._overview?.controls;
         this._dress(Main.overview.searchEntry);
         // GNOME's dash, and Dash to Dock's docks, which it makes anew as it likes (they are only restyled, never reconfigured)
@@ -175,6 +205,7 @@ export class ShellGlass {
 
     destroy() {
         this._inj.clear();
+        this._clearWallpaper();
         for (const [key, effect] of this._lenses) {
             key.disconnectObject(this);
             key.remove_effect(effect);

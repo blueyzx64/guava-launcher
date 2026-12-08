@@ -151,7 +151,10 @@ const CaptureEffect = GObject.registerClass({GTypeName: 'GuavaGlassEffect'}, cla
 
     _ensure(ctx, w, h) {
         if (this._ctx !== ctx || !this._cap || this._cap.cw < w || this._cap.ch < h) {
-            const cw = Math.ceil(w * 1.25), ch = Math.ceil(h * 1.25);
+            // Room to grow without remaking the textures; the island names its largest size, as it grows through all of them
+            // within one opening
+            const k = this.get_actor().get_resource_scale?.() || 1, most = this._v.most ?? [0, 0];
+            const cw = Math.max(Math.ceil(w * 1.25), Math.ceil(most[0] * k)), ch = Math.max(Math.ceil(h * 1.25), Math.ceil(most[1] * k));
             const make = k => target(ctx, level(cw, k), level(ch, k));
             this._ctx = ctx;
             this._cap = make(0);
@@ -284,6 +287,7 @@ export const GlassView = GObject.registerClass({GTypeName: 'GuavaGlassView'}, cl
         super._init({reactive: false, ...props});
         this._u = new Map([['u_flat', [0]], ['u_lens', [0]], ['u_bar', [0]], ['u_deep', [0]]]);
         this.region = null;
+        this.most = null; // [w, h] the region can reach
         this._fx = new CaptureEffect(this);
         this.add_effect(this._fx);
         track();

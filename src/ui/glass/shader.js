@@ -4,7 +4,7 @@ import {SCENE} from '../islandShape.js';
 
 export const DECL = `
 uniform float u_w; uniform float u_h; uniform vec2 u_org; uniform vec2 u_max0; uniform vec2 u_max1; uniform vec2 u_max2;
-uniform float u_light; uniform float u_px; uniform float u_flat;
+uniform float u_light; uniform float u_px; uniform float u_flat; uniform float u_lens; uniform float u_bar;
 uniform float u_shadow; uniform float u_outline; uniform float u_goo;
 ${SCENE}
 vec2 uvAt(vec2 q) { return clamp((q - u_org) / vec2(u_w, u_h), 0.0, 1.0); }
@@ -77,11 +77,18 @@ if (cover > 0.0) {
     g = vec3(softAt(p + off * 1.015).r, softAt(p + off).g, softAt(p + off * 0.985).b);
     g = mix(g, vec3(sharpAt(p + off * 1.015).r, sharpAt(p + off).g, sharpAt(p + off * 0.985).b), u * u * mix(0.5, 0.8, u_light));
     g = body(g, p + off, t);
-    // At bar height (the resting island) the glass is clear, not frosted: what is behind stays sharp, under a thin tint
+    // Thin glass (the top bar, the docks, the island at rest) is a lens, not a frosted card: only lightly blurred, sharp at the
+    // rim, which bends hard, under a 29 % tint
     float slim = (1.0 - smoothstep(17.0, 36.0, u_rect.w)) * (1.0 - u_flat); // u_flat: a small widget elsewhere
-    if (slim > 0.0) {
-        vec3 clear = vec3(sharpAt(p + off * 1.015).r, sharpAt(p + off).g, sharpAt(p + off * 0.985).b);
-        g = mix(g, mix(clear, vec3(u_light), mix(0.26, 0.46, u_light)), slim);
+    float lens = max(slim, u_lens);
+    if (lens > 0.0) {
+        float bevel = min(mix(26.0, 14.0, u_bar), half_);
+        float lt = clamp(-d / bevel, 0.0, 1.0), lu = 1.0 - lt;
+        vec2 lo = bend(n, lt, bevel * 1.55);
+        vec3 clear = vec3(sharpAt(p + lo * 1.05).r, sharpAt(p + lo).g, sharpAt(p + lo * 0.95).b);
+        clear = mix(softAt(p + lo), clear, lu * lu * 0.75);
+        clear = clamp(mix(vec3(lum(clear)), clear, 1.15), 0.0, 1.0);
+        g = mix(g, mix(clear, vec3(u_light), 0.29), lens);
     }
     g = min(edge(g, d, n, env, 0.0), 1.0);
 }

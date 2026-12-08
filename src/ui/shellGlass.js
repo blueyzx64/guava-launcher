@@ -40,19 +40,21 @@ export class ShellGlass {
         // For what GNOME draws without a widget of its own to dress (the keyboard's extra keys)
         this._root = ['gl-shell-on', ...mode === 'light' ? ['gl-shell-light'] : []];
         for (const c of this._root) Main.uiGroup.add_style_class_name(c);
-        // At rest the bar is clear: a thin tint for the text, nothing blurred (stylesheet #panel.gl-clear)
-        this._barClasses = ['gl-clear', ...mode === 'light' ? ['gl-light'] : []];
-        for (const c of this._barClasses) Main.panel.add_style_class_name(c);
+        this._dress(Main.panel, {bar: true});
         this._menus();
         this._dialogs();
         this._popups();
         this._overview();
     }
 
-    /** The overview: search entry and result cards, workspace thumbnails, app folders, window titles. */
+    /** The overview: search entry and result cards, the docks, workspace thumbnails, app folders, window titles. */
     _overview() {
         const controls = Main.overview._overview?.controls;
         this._dress(Main.overview.searchEntry);
+        // GNOME's dash, and Dash to Dock's docks, which it makes anew as it likes (they are only restyled, never reconfigured)
+        this._dress(Main.overview.dash?._background, {lens: true});
+        for (const child of Main.uiGroup.get_children()) this._dock(child);
+        this._connect(Main.uiGroup, 'child-added', (_group, child) => this._dock(child));
         this._dress(controls?._thumbnailsBox);
         this._after(Search.ListSearchResults.prototype, 'updateSearch', r => this._dress(r._container));
         this._after(AppDisplay.AppFolderDialog.prototype, 'popup', d => this._dress(d._viewBox));
@@ -97,9 +99,9 @@ export class ShellGlass {
         });
     }
 
-    _dress(actor) {
+    _dress(actor, options) {
         if (!actor || this._dressed.has(actor)) return;
-        setGlass(actor, this._mode);
+        setGlass(actor, this._mode, options);
         actor.add_style_class_name('gl-shell');
         this._dressed.set(actor, actor.connect('destroy', () => this._dressed.delete(actor)));
     }
@@ -114,6 +116,12 @@ export class ShellGlass {
         });
     }
 
+    _dock(actor) {
+        if (actor.name !== 'dashtodockContainer') return;
+        const find = a => a.has_style_class_name?.('dash-background') ? a : a.get_children().map(find).find(Boolean);
+        this._dress(find(actor), {lens: true});
+    }
+
     _before(proto, name, fn) {
         if (typeof proto?.[name] !== 'function') return;
         this._inj.overrideMethod(proto, name, orig => function (...args) {
@@ -126,7 +134,6 @@ export class ShellGlass {
 
     destroy() {
         this._inj.clear();
-        for (const c of this._barClasses) Main.panel.remove_style_class_name(c);
         for (const [object, id] of this._signals) object.disconnect(id);
         this._signals = [];
         for (const [actor, id] of this._dressed) {

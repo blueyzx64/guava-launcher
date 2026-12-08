@@ -429,23 +429,17 @@
 .gl-glass .gl-ruler-btn:checked { background-color: rgba(20, 184, 196, 0.85); color: #0b0c0e; text-shadow: none; }
 .gl-glass.gl-controls .gl-controls-row { border-radius: 14px; background-color: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
 /* GNOME's top bar on glass (ui/shellGlass.js): one full-width bar in the system's style */
-#panel.gl-clear, #panel.gl-clear:overview {
-    background-color: transparent; background-gradient-direction: vertical;
-    background-gradient-start: rgba(0, 0, 0, 0.34); background-gradient-end: rgba(0, 0, 0, 0.12);
-}
-#panel.gl-clear.gl-light, #panel.gl-clear.gl-light:overview {
-    background-gradient-start: rgba(255, 255, 255, 0.5); background-gradient-end: rgba(255, 255, 255, 0.24);
-}
-#panel.gl-clear StLabel { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
-#panel.gl-clear.gl-light StLabel { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45); }
-#panel.gl-clear.gl-light StIcon { icon-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
-#panel.gl-clear.gl-light .panel-button, #panel.gl-clear.gl-light .gl-controls-button { color: #1c1c21; }
-#panel.gl-clear.gl-light .panel-button.screen-recording-indicator, #panel.gl-clear.gl-light .panel-button.screen-sharing-indicator { color: #fafafb; }
-#panel.gl-clear.gl-light .panel-button#panelActivities .workspace-dot { background-color: #1c1c21; }
-#panel.gl-clear.gl-light .panel-button:hover, #panel.gl-clear.gl-light .panel-button:focus { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.1); }
-#panel.gl-clear.gl-light .panel-button:active, #panel.gl-clear.gl-light .panel-button:checked { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.18); }
-#panel.gl-clear.gl-light .gl-controls-row { background-color: rgba(255, 255, 255, 0.2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55); }
-#panel.gl-clear.gl-light .gl-controls-button:hover { background-color: rgba(0, 0, 0, 0.1); }
+#panel.gl-glass, #panel.gl-glass:overview { background-color: transparent; }
+#panel.gl-glass StLabel { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+#panel.gl-glass.gl-light StLabel { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45); }
+#panel.gl-glass.gl-light StIcon { icon-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
+#panel.gl-glass.gl-light .panel-button, #panel.gl-glass.gl-light .gl-controls-button { color: #1c1c21; }
+#panel.gl-glass.gl-light .panel-button.screen-recording-indicator, #panel.gl-glass.gl-light .panel-button.screen-sharing-indicator { color: #fafafb; }
+#panel.gl-glass.gl-light .panel-button#panelActivities .workspace-dot { background-color: #1c1c21; }
+#panel.gl-glass.gl-light .panel-button:hover, #panel.gl-glass.gl-light .panel-button:focus { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.1); }
+#panel.gl-glass.gl-light .panel-button:active, #panel.gl-glass.gl-light .panel-button:checked { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.18); }
+#panel.gl-glass.gl-light .gl-controls-row { background-color: rgba(255, 255, 255, 0.2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55); }
+#panel.gl-glass.gl-light .gl-controls-button:hover { background-color: rgba(0, 0, 0, 0.1); }
 /* GNOME's menus, dialogs and pop-ups on glass (ui/shellGlass.js): their fills go, text takes the two inks, and what lies on them is a
    wash with a lit hairline. Switched-on and default controls keep GNOME's accent */
 .gl-shell.gl-glass.popup-menu-content, .gl-shell.gl-glass.quick-toggle-menu, .gl-shell.gl-glass.modal-dialog {
@@ -575,11 +569,8 @@
 .gl-shell.gl-glass .quick-slider .icon-button:hover, .gl-shell.gl-glass .quick-slider .icon-button:focus {
     background-gradient-direction: none; background-color: rgba(255, 255, 255, 0.24);
 }
-/* The docks (GNOME's dash, and Dash to Dock's, which uses the same names): a clear slab, icons straight on it */
-.gl-shell-on #dash .dash-background {
-    background-color: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.28); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
-}
-.gl-shell-on.gl-shell-light #dash .dash-background { background-color: rgba(255, 255, 255, 0.3); border-color: rgba(255, 255, 255, 0.7); }
+/* The docks (GNOME's dash, and Dash to Dock's, which uses the same names): the glass is the slab, icons lie straight on it */
+.gl-shell-on #dash .dash-background.gl-glass { background-color: transparent; border-color: transparent; box-shadow: none; }
 .gl-shell-on #dash .dash-item-container .overview-tile .overview-icon, .gl-shell-on #dash .dash-item-container .show-apps .overview-icon {
     background-color: transparent; box-shadow: none; border: 1px solid transparent;
 }

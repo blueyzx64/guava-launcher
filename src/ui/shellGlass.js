@@ -121,11 +121,23 @@ export class ShellGlass {
             }
             // Quick settings' pages (network, power...) open over its tiles, each a card of its own
             if (menu !== Main.panel.statusArea.quickSettings?.menu) return;
+            this._undim(menu);
             for (const a of descendants(menu.actor, 'quick-toggle-menu')) {
-                this._dress(a);
+                this._dress(a, {deep: true}); // it lies over the tiles: blurred enough that they do not read through
                 this._flex(a);
             }
         }, menu => menu.isOpen);
+    }
+
+    /**
+     * Quick settings darkens itself behind an open page with an effect that draws the whole menu into a picture, pages and all:
+     * the glass in it would stop following what is behind. A page's own deep blur sets it apart instead.
+     */
+    _undim(menu) {
+        const dim = menu._dimEffect;
+        if (!dim || this._dim) return;
+        this._dim = [dim, dim.connect('notify::enabled', () => { if (dim.enabled) dim.enabled = false; })];
+        dim.enabled = false;
     }
 
     _flex(actor) {
@@ -201,6 +213,8 @@ export class ShellGlass {
         for (const a of this._dressed.keys()) a.disconnectObject(this);
         for (const [object, id] of this._signals) object.disconnect(id);
         this._signals = [];
+        if (this._dim) this._dim[0].disconnect(this._dim[1]);
+        this._dim = null;
         for (const undo of this._flexed.values()) undo();
         this._flexed.clear();
         for (const [actor, id] of this._dressed) {

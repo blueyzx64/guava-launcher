@@ -283,7 +283,7 @@ const CaptureEffect = GObject.registerClass({GTypeName: 'GuavaGlassEffect'}, cla
 export const GlassView = GObject.registerClass({GTypeName: 'GuavaGlassView'}, class GlassView extends Clutter.Actor {
     _init(props = {}) {
         super._init({reactive: false, ...props});
-        this._u = new Map([['u_flat', [0]], ['u_lens', [0]], ['u_bar', [0]], ['u_gel', [1]]]);
+        this._u = new Map([['u_flat', [0]], ['u_lens', [0]], ['u_bar', [0]], ['u_gel', [1]], ['u_deep', [0]]]);
         this.region = null;
         this._fx = new CaptureEffect(this);
         this.add_effect(this._fx);
@@ -329,9 +329,9 @@ export function glassBox(w, h, r, light = false) {
 const dressed = new WeakMap(); // widget -> {mode, effect, id}
 
 // Every uniform of the shader is given: one left alone can keep what another glass last set in the shared program
-function uniforms(p, mode, bar, lens) {
+function uniforms(p, mode, bar, lens, deep = false) {
     const floats = [['u_light', mode === 'light' ? 1 : 0], ['u_scale', 1], ['u_flat', 1], ['u_lens', lens ? 1 : 0], ['u_bar', bar ? 1 : 0],
-        ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0], ['u_gel', 1]];
+        ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0], ['u_gel', 1], ['u_deep', deep ? 1 : 0]];
     for (const [name, v] of floats) set1(p, name, v);
     for (const name of ['u_orbL', 'u_orbR', 'u_caps', 'u_desk', 'u_ghost']) p.set_uniform_float(p.get_uniform_location(name), 4, 1, OFF);
 }
@@ -392,7 +392,7 @@ export const LensEffect = GObject.registerClass({GTypeName: 'GuavaLensEffect'}, 
  * Liquid glass behind any St widget, in its own rounded box: the effect draws it under the widget, so it moves and fades with it.
  * `mode` is 'dark', 'light' or null (solid, as without Guava's glass); the stylesheet clears the fill of what has gl-glass.
  */
-export function setGlass(actor, mode, {bar = false, lens = bar} = {}) {
+export function setGlass(actor, mode, {bar = false, lens = bar, deep = false} = {}) {
     const old = dressed.get(actor);
     if ((old?.mode ?? null) === mode) return;
     if (old) {
@@ -405,7 +405,7 @@ export function setGlass(actor, mode, {bar = false, lens = bar} = {}) {
         actor.remove_style_class_name('gl-light');
     }
     if (!mode) return;
-    const host = {dressed: true, bar, region: null, _uniformsTo: p => uniforms(p, mode, bar, lens)};
+    const host = {dressed: true, bar, region: null, _uniformsTo: p => uniforms(p, mode, bar, lens, deep)};
     const effect = new CaptureEffect(host);
     track();
     views.add(actor);
@@ -424,7 +424,7 @@ export function setGlass(actor, mode, {bar = false, lens = bar} = {}) {
 
 // The same for what the glass sits inside: GNOME keeps a menu (its BoxPointer) and the dash as pictures, so the glass in them
 // was painted once and showed what was behind as it opened. They still composite as one while fading
-const kept = new Map(); // ancestor -> {n glasses inside, redirect it had, id of its destroy handler}
+const kept = new Map(); // ancestor -> {n glasses inside, redirect to give back, handler ids}
 
 function hold(actor) {
     const held = [];
@@ -433,9 +433,16 @@ function hold(actor) {
         if (!k) {
             if (!(actor.offscreen_redirect & Clutter.OffscreenRedirect.ALWAYS)) continue;
             const a = actor;
-            k = {n: 0, redirect: a.offscreen_redirect, id: a.connect('destroy', () => kept.delete(a))};
+            const live = Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY;
+            const entry = k = {n: 0, redirect: a.offscreen_redirect, ids: [a.connect('destroy', () => kept.delete(a))]};
             kept.set(a, k);
-            a.offscreen_redirect = Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY;
+            a.offscreen_redirect = live;
+            // Another extension may ask for the picture again (Global Menu does on its own menus, after they are dressed)
+            entry.ids.push(a.connect('notify::offscreen-redirect', () => {
+                if (a.offscreen_redirect === live) return;
+                entry.redirect = a.offscreen_redirect;
+                a.offscreen_redirect = live;
+            }));
         }
         k.n++;
         held.push(actor);
@@ -448,7 +455,7 @@ function release(held) {
         const k = kept.get(actor);
         if (!k || --k.n) continue;
         kept.delete(actor);
-        actor.disconnect(k.id);
+        for (const id of k.ids) actor.disconnect(id);
         actor.offscreen_redirect = k.redirect;
     }
 }

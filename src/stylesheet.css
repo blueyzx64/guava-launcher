@@ -312,7 +312,7 @@
 .gl-glass.gl-light .guava-datemenu .calendar-day, .gl-glass.gl-light .guava-datemenu .events-button,
 .gl-glass.gl-light .guava-datemenu .world-clocks-button, .gl-glass.gl-light .guava-datemenu .weather-button,
 .gl-glass.gl-light .guava-datemenu .message, .gl-glass.gl-light .guava-datemenu .calendar-month-header StButton,
-.gl-glass.gl-light .guava-datemenu .calendar-month-header StLabel, .gl-glass.gl-light .guava-datemenu .calendar-day-heading { background-color: rgba(255, 255, 255, 0.4); }
+.gl-glass.gl-light .guava-datemenu .calendar-month-header StLabel, .gl-glass.gl-light .guava-datemenu .calendar-day-heading { background-color: rgba(255, 255, 255, 0.22); }
 .gl-glass.gl-light .guava-datemenu .calendar .calendar-day.calendar-today { background-color: -st-accent-color; color: #ffffff; text-shadow: none; }
 /* What lies on the glass is glass too, a thin wash with a lit hairline (St takes one box-shadow) */
 .gl-glass .gl-btn-soft, .gl-glass .gl-pill, .gl-glass .gl-toggle, .gl-glass .gl-card-btn, .gl-glass .gl-peek-btn,
@@ -328,10 +328,10 @@
 .gl-glass.gl-light .gl-peek-btn, .gl-glass.gl-light .gl-card-cue, .gl-glass.gl-light .gl-emoji-entry,
 .gl-glass.gl-light .gl-emoji-tab:checked, .gl-glass.gl-light .gl-row:hover, .gl-glass.gl-light .gl-row.gl-selected,
 .gl-glass.gl-light .gl-app-cell:hover {
-    background-color: rgba(255, 255, 255, 0.45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+    background-color: rgba(255, 255, 255, 0.2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
 }
 .gl-glass.gl-light .gl-btn-soft:hover, .gl-glass.gl-light .gl-pill:hover, .gl-glass.gl-light .gl-toggle:hover,
-.gl-glass.gl-light .gl-card-btn:hover, .gl-glass.gl-light .gl-peek-btn:hover { background-color: rgba(255, 255, 255, 0.65); }
+.gl-glass.gl-light .gl-card-btn:hover, .gl-glass.gl-light .gl-peek-btn:hover { background-color: rgba(255, 255, 255, 0.38); }
 .gl-glass.gl-light .gl-toggle:checked { background-color: rgba(120, 170, 255, 0.8); }
 .gl-glass.gl-light .gl-peek-track, .gl-glass.gl-light .gl-card-track { background-color: rgba(0, 0, 0, 0.2); }
 .gl-glass.gl-light .gl-peek-fill, .gl-glass.gl-light .gl-card-fill { background-color: #1c1c21; }

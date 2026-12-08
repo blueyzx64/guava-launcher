@@ -12,12 +12,14 @@ vec3 softAt(vec2 q) { return texture2D(cogl_sampler0, uvAt(q) * u_max0).rgb; }
 vec3 sharpAt(vec2 q) { return texture2D(cogl_sampler1, uvAt(q) * u_max1).rgb; }
 vec3 farAt(vec2 q) { return texture2D(cogl_sampler2, uvAt(q) * u_max2).rgb; }
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-// dark glass: a soft ceiling on brightness; light glass: lifted from a floor, keeping the backdrop's own light and shade
+// dark glass: a soft ceiling on brightness; light glass: one curve that raises shadows to 0.52 and holds highlights under 0.88,
+// so bright subjects are never washed out
 vec3 tone(vec3 g, float top) {
     float y = lum(g), k = top * 0.86;
     vec3 dk = y > k ? g * ((k + (top - k) * (1.0 - exp(-(y - k) / (top - k)))) / y) : g;
     dk *= min(1.0, 0.64 / max(max(dk.r, max(dk.g, dk.b)), 0.001)); // a pure red or blue is bright to the eye at low luminance
-    vec3 lt = g + (1.0 - g) * max(0.72 + 0.24 * y - y, 0.0) / max(1.0 - y, 0.01);
+    float to = 0.52 + 0.36 * y;
+    vec3 lt = to > y ? g + (1.0 - g) * (to - y) / max(1.0 - y, 0.01) : g * (to / y);
     return mix(dk, lt, u_light);
 }
 // how far the ray moves through a convex squircle bevel (t: 0 at the edge, 1 where the face is flat)
@@ -31,12 +33,12 @@ vec2 bend(vec2 n, float t, float thick) {
 vec3 body(vec3 g, vec2 q, float t) {
     vec3 far = farAt(q);
     float busy = smoothstep(0.015, 0.16, abs(lum(g) - lum(far)));
-    g = mix(g, far, mix(0.45, 0.35, u_light) * (0.35 + 0.65 * busy) * smoothstep(0.15, 0.8, t));
+    g = mix(g, far, mix(0.40, 0.18, u_light) * (0.35 + 0.65 * busy) * smoothstep(0.15, 0.8, t));
     // only a touch more colour than what is behind: a stronger boost clips channels and turns skin and brown to magenta
-    g = clamp(mix(vec3(lum(g)), g, mix(1.12, 1.18, u_light)), 0.0, 1.0);
+    g = clamp(mix(vec3(lum(g)), g, mix(1.05, 1.15, u_light)), 0.0, 1.0);
     g = mix(g, vec3(0.07, 0.07, 0.09), 0.06 * smoothstep(0.38, 0.63, lum(g)) * (1.0 - u_light));
     // dark glass is still glass over a dark backdrop: a little light of its own, then the ceiling
-    g = mix(g, vec3(1.0), 0.09 * (1.0 - u_light));
+    g = mix(g, vec3(1.0), 0.04 * (1.0 - u_light));
     return tone(g, 0.38);
 }
 // the lit hairline and soft lip along an edge
@@ -70,10 +72,10 @@ float dark = 1.0 - (1.0 - sh) * (1.0 - ring);
 vec3 g = vec3(0.0);
 if (cover > 0.0) {
     float half_ = max(min(u_rect.z, u_rect.w), 1.0);
-    float t = clamp(-d / min(42.0, half_), 0.0, 1.0), u = 1.0 - t;
-    vec2 off = bend(n, t, min(52.0, half_ * 1.3));
+    float t = clamp(-d / min(48.0, half_), 0.0, 1.0), u = 1.0 - t;
+    vec2 off = bend(n, t, min(66.0, half_ * 1.4));
     g = vec3(softAt(p + off * 1.015).r, softAt(p + off).g, softAt(p + off * 0.985).b);
-    g = mix(g, vec3(sharpAt(p + off * 1.015).r, sharpAt(p + off).g, sharpAt(p + off * 0.985).b), u * u * 0.5);
+    g = mix(g, vec3(sharpAt(p + off * 1.015).r, sharpAt(p + off).g, sharpAt(p + off * 0.985).b), u * u * mix(0.5, 0.8, u_light));
     g = body(g, p + off, t);
     g = min(edge(g, d, n, env, 0.0), 1.0);
 }

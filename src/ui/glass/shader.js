@@ -16,6 +16,7 @@ float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 vec3 tone(vec3 g, float top) {
     float y = lum(g), k = top * 0.86;
     vec3 dk = y > k ? g * ((k + (top - k) * (1.0 - exp(-(y - k) / (top - k)))) / y) : g;
+    dk *= min(1.0, 0.64 / max(max(dk.r, max(dk.g, dk.b)), 0.001)); // a pure red or blue is bright to the eye at low luminance
     vec3 lt = g + (1.0 - g) * max(0.60 + 0.34 * y - y, 0.0) / max(1.0 - y, 0.01);
     return mix(dk, lt, u_light);
 }

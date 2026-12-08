@@ -302,11 +302,11 @@ export const GlassView = GObject.registerClass({GTypeName: 'GuavaGlassView'}, cl
 const OFF = [0, 0, 0, 0];
 
 /** A plain rounded box of glass of a fixed size (the notification cards). */
-export function glassBox(w, h, r) {
+export function glassBox(w, h, r, light = false) {
     const g = new GlassView({width: w, height: h});
     for (const u of ['u_orbL', 'u_orbR', 'u_caps', 'u_desk', 'u_ghost']) g.setFloat(u, ...OFF);
     g.setFloat('u_rect', w / 2, h / 2, w / 2, h / 2);
     g.setFloat('u_r', r);
-    for (const [u, value] of [['u_scale', 1], ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0], ['u_light', 0]]) g.setFloat(u, value);
+    for (const [u, value] of [['u_scale', 1], ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0], ['u_light', light ? 1 : 0]]) g.setFloat(u, value);
     return g;
 }

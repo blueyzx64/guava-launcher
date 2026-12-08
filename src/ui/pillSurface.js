@@ -49,7 +49,7 @@ const OFF = [0, 0, 0, 0];
  * non-reactive chrome actor that holds a click-away scrim and the root, so one modal grab covers both.
  */
 export class PillSurface {
-    /** @param {{monitor?: {x:number, y:number, width:number, height:number}, glass?: boolean}} o monitor defaults to the primary one */
+    /** @param {{monitor?: {x:number, y:number, width:number, height:number}, glass?: 'dark'|'light'|null}} o monitor defaults to the primary one */
     constructor(o = {}) {
         const {w: W, h: H, shapeH: SH} = PILL.surface;
         this.W = W;
@@ -71,12 +71,13 @@ export class PillSurface {
         this.under = new St.Widget({name: 'guava-pill-under', layout_manager: new Clutter.FixedLayout(), reactive: false, width: PILL.stack.card.w, height: 1});
         this.under.set_position(Math.round(this.cx - PILL.stack.card.w / 2), 0);
         /** Liquid glass instead of the solid fill (setting liquid-glass). */
-        this.glass = Boolean(o.glass);
+        this.glass = o.glass ?? null;
         const shape = {name: 'guava-pill-shape', width: W, height: SH};
         this.shape = this.glass ? new GlassView(shape) : new ShapeView({...shape, shape: PILL_SHAPE});
         if (this.glass) {
             this.frame.add_style_class_name('gl-glass');
-            this.shape.setFloat('u_light', 0);
+            if (this.glass === 'light') this.frame.add_style_class_name('gl-light');
+            this.shape.setFloat('u_light', this.glass === 'light' ? 1 : 0);
         }
         this.hit = new St.Button({name: 'guava-pill-hit', reactive: true, track_hover: true, can_focus: false});
         // Prebuilt peek views live here, above the hit area so an alert's buttons can be clicked; the layer itself takes no input

@@ -5,6 +5,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {describe} from './model/clipHistory.js';
+import {setInk} from './model/ink.js';
 import {Disposer} from './lib/disposer.js';
 import {Activities} from './model/activities.js';
 import {ICON} from './model/icons.js';
@@ -158,6 +159,7 @@ export class Controller {
         // GNOME 51 also emits monitors-changed with an unchanged layout, and a rebuild drops an open panel
         d.connect(this._settings, 'changed::liquid-glass', () => this._buildPill());
         d.connect(St.Settings.get(), 'notify::high-contrast', () => this._buildPill());
+        d.connect(St.Settings.get(), 'notify::color-scheme', () => { if (this._pill.glass) this._buildPill(); });
         d.connect(Main.layoutManager, 'monitors-changed', () => { if (this._monitorKey() !== this._pillMonitor) this._buildPill(); });
 
         this._flight = new DesktopFlight({desktop: this._services.desktop, panels, pillRect: () => this._pillRect(), afterOverview: fn => this._afterOverview(fn),
@@ -301,7 +303,10 @@ export class Controller {
         this._rest?.destroy();
         this._pill?.destroy();
         // High contrast wants solid surfaces
-        this._pill = new PillSurface({glass: this._settings.get_boolean('liquid-glass') && !St.Settings.get().high_contrast});
+        const on = this._settings.get_boolean('liquid-glass') && !St.Settings.get().high_contrast;
+        const glass = on ? (St.Settings.get().color_scheme === St.SystemColorScheme.PREFER_DARK ? 'dark' : 'light') : null;
+        setInk(glass);
+        this._pill = new PillSurface({glass});
         const desk = fn => () => this._afterOverview(fn);
         this._peeks = new PillEvents(this._pill, {dnd: this._dndSource?.on ?? false, services: this._services, onCard: () => this._syncCard(),
             onVisible: on => { if (this._barHide) this._barHide.islandOut = on; },

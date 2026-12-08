@@ -102,7 +102,7 @@ export class Bubbles {
     _makeCaps() {
         const c = new St.Widget({name: 'guava-pill-caps', width: SIZE, height: SIZE, reactive: false, opacity: 0, translation_y: PARK, layout_manager: new Clutter.BinLayout()});
         c.set_pivot_point(0.5, 0.5);
-        c._white = icon('caps', {size: PILL.caps.glyph, color: '#ffffff', fill: true});
+        c._white = icon('caps', {size: PILL.caps.glyph, color: '#f4f6f8', fill: true});
         c._green = icon('caps', {size: PILL.caps.glyph, color: '#30d158', fill: true});
         c.add_child(c._white);
         c.add_child(c._green);

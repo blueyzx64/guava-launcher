@@ -249,7 +249,72 @@
 .gl-emoji-tab:hover, .gl-emoji-tab:focus { background-color: rgba(255, 255, 255, 0.1); }
 .gl-emoji-tab:checked { background-color: rgba(255, 255, 255, 0.16); }
 
-/* Liquid glass: what lies on the glass is glass too, a thin wash with a lit hairline (St takes one box-shadow) */
+/* Liquid glass. Text takes one of two inks (model/ink.js does the colours set in code) and a halo in the opposite tone, so it
+   stands off whatever shows through */
+.gl-glass StLabel { text-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }
+.gl-glass StIcon { icon-shadow: 0 0 4px rgba(0, 0, 0, 0.7); }
+.gl-glass.gl-light StLabel { text-shadow: 0 0 4px rgba(255, 255, 255, 0.95); }
+.gl-glass.gl-light StIcon { icon-shadow: 0 0 4px rgba(255, 255, 255, 0.9); }
+.gl-glass .gl-search-entry StLabel.hint-text,
+.gl-glass .gl-card-cat,
+.gl-glass .gl-card-when,
+.gl-glass .gl-card-body,
+.gl-glass .gl-more,
+.gl-glass .gl-peek-t2,
+.gl-glass .gl-peek-num,
+.gl-glass .gl-field-icon,
+.gl-glass .gl-field-text,
+.gl-glass .gl-recent,
+.gl-glass .gl-kbd,
+.gl-glass .guava-datemenu .message .message-body,
+.gl-glass .guava-datemenu .message .message-header,
+.gl-glass .gl-recent-clear,
+.gl-glass .gl-emoji-entry StLabel.hint-text { color: #ececf0; }
+.gl-glass.gl-light .gl-panel,
+.gl-glass.gl-light .gl-tip,
+.gl-glass.gl-light .gl-search-entry,
+.gl-glass.gl-light .gl-slider,
+.gl-glass.gl-light .gl-card,
+.gl-glass.gl-light .gl-card-title,
+.gl-glass.gl-light .gl-peek,
+.gl-glass.gl-light .gl-peek-t1,
+.gl-glass.gl-light .gl-peek-icon,
+.gl-glass.gl-light .gl-digit,
+.gl-glass.gl-light .gl-rest-time,
+.gl-glass.gl-light .guava-datemenu .message .message-title,
+.gl-glass.gl-light .guava-datemenu .message .message-header .message-close-button,
+.gl-glass.gl-light .guava-datemenu .message .message-header .message-expand-button,
+.gl-glass.gl-light .guava-datemenu .message-notification-group .message-collapse-button,
+.gl-glass.gl-light .guava-datemenu .message-list-controls .button,
+.gl-glass.gl-light .gl-recent-clear:hover,
+.gl-glass.gl-light .gl-recent-clear:focus,
+.gl-glass.gl-light .gl-emoji-entry { color: #1c1c21; }
+.gl-glass.gl-light .gl-search-entry StLabel.hint-text,
+.gl-glass.gl-light .gl-card-cat,
+.gl-glass.gl-light .gl-card-when,
+.gl-glass.gl-light .gl-card-body,
+.gl-glass.gl-light .gl-more,
+.gl-glass.gl-light .gl-peek-t2,
+.gl-glass.gl-light .gl-peek-num,
+.gl-glass.gl-light .gl-field-icon,
+.gl-glass.gl-light .gl-field-text,
+.gl-glass.gl-light .gl-recent,
+.gl-glass.gl-light .gl-kbd,
+.gl-glass.gl-light .guava-datemenu .message .message-body,
+.gl-glass.gl-light .guava-datemenu .message .message-header,
+.gl-glass.gl-light .gl-recent-clear,
+.gl-glass.gl-light .gl-emoji-entry StLabel.hint-text { color: #2c2c32; }
+.gl-glass.gl-light .gl-card-btn, .gl-glass.gl-light .gl-peek-btn, .gl-glass.gl-light .gl-card-x { color: #1c1c21; }
+.gl-glass.gl-light .gl-chip { color: #0b3d91; }
+.gl-glass.gl-light .gl-orb-time { color: #7a3d00; }
+/* GNOME's calendar and notification list, lent to the island */
+.gl-glass.gl-light .guava-datemenu StLabel, .gl-glass.gl-light .guava-datemenu StButton, .gl-glass.gl-light .guava-datemenu StIcon { color: #1c1c21; }
+.gl-glass.gl-light .guava-datemenu .calendar-day, .gl-glass.gl-light .guava-datemenu .events-button,
+.gl-glass.gl-light .guava-datemenu .world-clocks-button, .gl-glass.gl-light .guava-datemenu .weather-button,
+.gl-glass.gl-light .guava-datemenu .message, .gl-glass.gl-light .guava-datemenu .calendar-month-header StButton,
+.gl-glass.gl-light .guava-datemenu .calendar-month-header StLabel, .gl-glass.gl-light .guava-datemenu .calendar-day-heading { background-color: rgba(255, 255, 255, 0.4); }
+.gl-glass.gl-light .guava-datemenu .calendar .calendar-day.calendar-today { background-color: -st-accent-color; color: #ffffff; text-shadow: none; }
+/* What lies on the glass is glass too, a thin wash with a lit hairline (St takes one box-shadow) */
 .gl-glass .gl-btn-soft, .gl-glass .gl-pill, .gl-glass .gl-toggle, .gl-glass .gl-card-btn, .gl-glass .gl-peek-btn,
 .gl-glass .gl-card-cue, .gl-glass .gl-emoji-entry, .gl-glass .gl-emoji-tab:checked, .gl-glass .gl-row:hover,
 .gl-glass .gl-row.gl-selected, .gl-glass .gl-app-cell:hover {
@@ -258,5 +323,15 @@
 .gl-glass .gl-btn-soft:hover, .gl-glass .gl-pill:hover, .gl-glass .gl-toggle:hover, .gl-glass .gl-card-btn:hover,
 .gl-glass .gl-peek-btn:hover, .gl-glass .gl-card-cue:hover { background-color: rgba(255, 255, 255, 0.24); }
 .gl-glass .gl-toggle:checked { background-color: rgba(28, 100, 216, 0.82); }
-/* the backdrop is anything: a soft shadow keeps the quieter text readable */
-.gl-glass StLabel { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
+/* on light glass the washes are whiter, and a switched-on toggle is pale enough for dark text */
+.gl-glass.gl-light .gl-btn-soft, .gl-glass.gl-light .gl-pill, .gl-glass.gl-light .gl-toggle, .gl-glass.gl-light .gl-card-btn,
+.gl-glass.gl-light .gl-peek-btn, .gl-glass.gl-light .gl-card-cue, .gl-glass.gl-light .gl-emoji-entry,
+.gl-glass.gl-light .gl-emoji-tab:checked, .gl-glass.gl-light .gl-row:hover, .gl-glass.gl-light .gl-row.gl-selected,
+.gl-glass.gl-light .gl-app-cell:hover {
+    background-color: rgba(255, 255, 255, 0.45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+.gl-glass.gl-light .gl-btn-soft:hover, .gl-glass.gl-light .gl-pill:hover, .gl-glass.gl-light .gl-toggle:hover,
+.gl-glass.gl-light .gl-card-btn:hover, .gl-glass.gl-light .gl-peek-btn:hover { background-color: rgba(255, 255, 255, 0.65); }
+.gl-glass.gl-light .gl-toggle:checked { background-color: rgba(120, 170, 255, 0.8); }
+.gl-glass.gl-light .gl-peek-track, .gl-glass.gl-light .gl-card-track { background-color: rgba(0, 0, 0, 0.2); }
+.gl-glass.gl-light .gl-peek-fill, .gl-glass.gl-light .gl-card-fill { background-color: #1c1c21; }

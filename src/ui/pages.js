@@ -36,7 +36,7 @@ function remember(q) {
 function itemIcon(item) {
     if (item.gicon) return new St.Icon({gicon: item.gicon, icon_size: 28, y_align: CENTER});
     return new St.Bin({width: 28, height: 28, y_align: CENTER, style: 'border-radius: 8px; background-color: rgba(255, 255, 255, 0.14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);',
-        child: icon(item.iconName, {size: 16, color: '#ffffff', fill: true})});
+        child: icon(item.iconName, {size: 16, color: '#f4f6f8', fill: true})});
 }
 
 const esc = s => GLib.markup_escape_text(s, -1);

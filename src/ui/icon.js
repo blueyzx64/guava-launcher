@@ -3,6 +3,7 @@ import Gio from 'gi://Gio';
 import St from 'gi://St';
 
 import {THEME_ICONS} from '../model/icons.js';
+import {ink} from '../model/ink.js';
 
 const ICONS_DIR = Gio.File.new_for_uri(import.meta.url).get_parent().get_child('icons');
 const gicons = new Map();
@@ -29,11 +30,12 @@ export function icon(name, {size = 16, color = '#f4f6f8', fill = false, ...rest}
     const box = new St.Widget(fill
         ? {layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.FILL, y_align: Clutter.ActorAlign.FILL, reactive: false, ...rest}
         : {layout_manager: new Clutter.BinLayout(), width: size, height: size, reactive: false, ...rest});
-    let css = color;
+    let css = ink(color);
     const image = new St.Icon({gicon: themeIcon(name), icon_size: size, x_expand: true, y_expand: true,
         x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, style: `color: ${css};`});
     box.add_child(image);
-    box.setColor = c => {
+    box.setColor = next => {
+        const c = ink(next);
         if (c === css) return;
         css = c;
         image.set_style(`color: ${c};`);

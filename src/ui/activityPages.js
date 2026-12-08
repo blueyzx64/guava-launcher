@@ -51,7 +51,7 @@ function emptyHead(island, line) {
 
 /** A round transport button: 44 px soft, or 52 px white. */
 function ib(glyph, label, onClick, big = false) {
-    return iconButton({glyph, variant: big ? 'solid' : 'soft', size: big ? 52 : 44, iconSize: big ? 20 : 18, color: big ? '#000000' : '#ffffff', label, onClick});
+    return iconButton({glyph, variant: big ? 'solid' : 'soft', size: big ? 52 : 44, iconSize: big ? 20 : 18, color: big ? '#000000' : '#f4f6f8', label, onClick});
 }
 
 function ibText(str, label, onClick) {
@@ -278,7 +278,7 @@ function quickSettingsCard({island, sz, services}) {
         const inner = vbox('spacing: 4px;');
         inner.x_align = CENTER;
         inner.y_align = CENTER;
-        inner.add_child(icon(t.icon, {size: 22, color: '#ffffff', x_align: CENTER}));
+        inner.add_child(icon(t.icon, {size: 22, color: '#f4f6f8', x_align: CENTER}));
         inner.add_child(text(t.name, {size: 12, weight: 500, extra: 'text-align: center;'}));
         b.set_child(inner);
         b.connect('clicked', () => t.set(b.checked));

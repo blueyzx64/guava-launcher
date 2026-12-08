@@ -117,7 +117,7 @@ export class StackLayer {
         const k = Object.fromEntries(KEYS.map(n => [n, `${i}.${n}`]));
         const card = new St.Widget({style_class: 'gl-card', layout_manager: new Clutter.FixedLayout(), reactive: true, track_hover: true, width: w, height: h, opacity: 0, translation_y: PARK});
         card.set_pivot_point(0.5, 1); // the cards behind peek 12 px below the front one: scale grows up from the bottom edge
-        const glass = this._glass ? glassBox(w, h, 22) : new ShapeView({width: w, height: h, radius: 22});
+        const glass = this._glass ? glassBox(w, h, 22, this._glass === 'light') : new ShapeView({width: w, height: h, radius: 22});
         card.add_child(glass);
         const face = new St.Button({reactive: true, can_focus: true, width: w, height: h, style: 'padding: 0;'});
         const inner = new St.BoxLayout({style_class: 'gl-card-row', x_expand: true, y_expand: true, width: w, height: h});

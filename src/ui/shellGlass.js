@@ -1,4 +1,14 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as IbusCandidatePopup from 'resource:///org/gnome/shell/ui/ibusCandidatePopup.js';
+import * as Keyboard from 'resource:///org/gnome/shell/ui/keyboard.js';
+import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
+import * as OsdMonitorLabeler from 'resource:///org/gnome/shell/ui/osdMonitorLabeler.js';
+import * as OsdWindow from 'resource:///org/gnome/shell/ui/osdWindow.js';
+import * as PadOsd from 'resource:///org/gnome/shell/ui/padOsd.js';
+import * as SwitcherPopup from 'resource:///org/gnome/shell/ui/switcherPopup.js';
+import * as AppDisplay from 'resource:///org/gnome/shell/ui/appDisplay.js';
+import * as Search from 'resource:///org/gnome/shell/ui/search.js';
+import * as WindowPreview from 'resource:///org/gnome/shell/ui/windowPreview.js';
 import * as CloseDialog from 'resource:///org/gnome/shell/ui/closeDialog.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -26,9 +36,45 @@ export class ShellGlass {
         this._mode = mode;
         this._dressed = new Map(); // actor -> its destroy handler
         this._inj = new InjectionManager();
+        this._signals = [];
+        // For what GNOME draws without a widget of its own to dress (the keyboard's extra keys)
+        this._root = ['gl-shell-on', ...mode === 'light' ? ['gl-shell-light'] : []];
+        for (const c of this._root) Main.uiGroup.add_style_class_name(c);
         this._dress(Main.panel, {bar: true});
         this._menus();
         this._dialogs();
+        this._popups();
+        this._overview();
+    }
+
+    /** The overview: search entry and result cards, dash, workspace thumbnails, app folders, window titles. */
+    _overview() {
+        const controls = Main.overview._overview?.controls;
+        this._dress(Main.overview.searchEntry);
+        this._dress(Main.overview.dash?._background);
+        this._dress(controls?._thumbnailsBox);
+        this._after(Search.ListSearchResults.prototype, 'updateSearch', r => this._dress(r._container));
+        this._after(AppDisplay.AppFolderDialog.prototype, 'popup', d => this._dress(d._viewBox));
+        this._after(WindowPreview.WindowPreview.prototype, 'showOverlay', w => {
+            this._dress(w._title);
+            this._dress(w._closeButton);
+        });
+    }
+
+    /** Switchers, pop-ups and on-screen tools. Banners and volume pop-ups are glass only when GNOME's own show (Guava's go to the island). */
+    _popups() {
+        // Alt+Tab, Ctrl+Alt+Tab, Super+P: dressed before show(), which ends (and destroys the popup) when the keys are already up
+        this._before(SwitcherPopup.SwitcherPopup.prototype, 'show', p => this._dress(p._switcherList));
+        this._after(OsdWindow.OsdWindow.prototype, 'show', osd => this._dress(osd._hbox));
+        this._after(OsdMonitorLabeler.OsdMonitorLabeler.prototype, 'show', l => { for (const o of l._osdLabels) this._dress(o._label); });
+        this._after(MessageTray.MessageTray.prototype, '_showNotification', tray => this._dress(tray._banner));
+        this._after(IbusCandidatePopup.CandidatePopup.prototype, '_updateVisibility', p => this._dress(p.bin.get_child()));
+        this._after(Keyboard.KeyboardManager.prototype, 'open', k => this._dress(k.keyboardActor));
+        const shot = Main.screenshotUI;
+        this._dress(shot?._panel);
+        for (const a of shot?.get_children() ?? []) if (a.has_style_class_name?.('screenshot-ui-tooltip')) this._dress(a);
+        // The tablet pad's overlay is made afresh each time and covers the screen
+        this._connect(Main.uiGroup, 'child-added', (_g, a) => { if (a instanceof PadOsd.PadOsd) this._dress(a); });
     }
 
     /** Dialogs and prompts: appearance only, nothing touches their entries or signals. */
@@ -67,13 +113,26 @@ export class ShellGlass {
         });
     }
 
+    _before(proto, name, fn) {
+        if (typeof proto?.[name] !== 'function') return;
+        this._inj.overrideMethod(proto, name, orig => function (...args) {
+            fn(this);
+            return orig.apply(this, args);
+        });
+    }
+
+    _connect(object, signal, fn) { this._signals.push([object, object.connect(signal, fn)]); }
+
     destroy() {
         this._inj.clear();
+        for (const [object, id] of this._signals) object.disconnect(id);
+        this._signals = [];
         for (const [actor, id] of this._dressed) {
             actor.disconnect(id);
             actor.remove_style_class_name('gl-shell');
             setGlass(actor, null);
         }
         this._dressed.clear();
+        for (const c of this._root) Main.uiGroup.remove_style_class_name(c);
     }
 }

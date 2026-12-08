@@ -486,3 +486,53 @@
 .gl-shell.gl-glass .modal-dialog-button-box .modal-dialog-button:insensitive { background-color: rgba(255, 255, 255, 0.07); }
 .gl-shell.gl-glass.gl-light .modal-dialog-button-box .modal-dialog-button:insensitive,
 .gl-shell.gl-glass.gl-light .modal-dialog-button-box .modal-dialog-button:insensitive StLabel { color: rgba(28, 28, 33, 0.5); }
+/* pop-ups and switchers */
+.gl-shell.gl-glass.switcher-list, .gl-shell.gl-glass.osd-window, .gl-shell.gl-glass.screenshot-ui-panel,
+.gl-shell.gl-glass.screenshot-ui-tooltip, .gl-shell.gl-glass.notification-banner, .gl-shell.gl-glass.candidate-popup-content,
+.gl-shell.gl-glass#keyboard {
+    background-color: transparent; background-gradient-direction: none; border-color: transparent; box-shadow: none; color: #f8f8fa;
+}
+.gl-shell.gl-glass.screenshot-ui-tooltip.gl-light { color: #1c1c21; }
+.gl-shell.gl-glass.gl-light.osd-window .level { -barlevel-background-color: rgba(0, 0, 0, 0.18); -barlevel-active-background-color: #1c1c21; }
+.gl-shell.gl-glass .item-box:selected, .gl-shell.gl-glass .candidate-box:selected, .gl-shell.gl-glass .candidate-box:hover,
+.gl-shell.gl-glass .screenshot-ui-type-button:checked, .gl-shell.gl-glass .screenshot-ui-type-button:hover,
+.gl-shell.gl-glass .screenshot-ui-shot-cast-container, .gl-shell.gl-glass .notification-button, .gl-shell.gl-glass .keyboard-key {
+    background-color: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+}
+.gl-shell.gl-glass.gl-light .item-box:selected, .gl-shell.gl-glass.gl-light .candidate-box:selected, .gl-shell.gl-glass.gl-light .candidate-box:hover,
+.gl-shell.gl-glass.gl-light .screenshot-ui-type-button:checked, .gl-shell.gl-glass.gl-light .screenshot-ui-type-button:hover,
+.gl-shell.gl-glass.gl-light .screenshot-ui-shot-cast-container, .gl-shell.gl-glass.gl-light .notification-button, .gl-shell.gl-glass.gl-light .keyboard-key {
+    background-color: rgba(255, 255, 255, 0.34); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+.gl-shell.gl-glass .keyboard-key:active, .gl-shell.gl-glass .keyboard-key:checked { background-color: rgba(255, 255, 255, 0.5); }
+.gl-shell.gl-glass .screenshot-ui-shot-cast-button:checked { background-color: -st-accent-color; color: -st-accent-fg-color; }
+/* the shutter is white on dark glass: dark on light glass */
+.gl-shell.gl-glass.gl-light .screenshot-ui-capture-button { border-color: #1c1c21; }
+.gl-shell.gl-glass.gl-light .screenshot-ui-capture-button-circle { background-color: #1c1c21; }
+.gl-shell-on .keyboard-subkeys-boxpointer { -arrow-background-color: rgba(46, 46, 51, 0.78); -arrow-border-color: rgba(255, 255, 255, 0.24); }
+.gl-shell-on.gl-shell-light .keyboard-subkeys-boxpointer { -arrow-background-color: rgba(236, 236, 240, 0.82); color: #1c1c21; }
+.gl-shell-on.gl-shell-light .keyboard-subkeys-boxpointer .keyboard-key { color: #1c1c21; background-color: rgba(255, 255, 255, 0.6); }
+/* monitor numbers keep the accent, as a tint on the glass; the tablet pad's dimming is thinner over it */
+.gl-shell.gl-glass.osd-monitor-label { background-color: st-transparentize(-st-accent-color, 0.35); color: -st-accent-fg-color; }
+.gl-shell.gl-glass.pad-osd-window { background-color: rgba(0, 0, 0, 0.5); }
+/* the overview */
+.gl-shell.gl-glass.search-entry, .gl-shell.gl-glass.search-section-content, .gl-shell.gl-glass.dash-background,
+.gl-shell.gl-glass.workspace-thumbnails, .gl-shell.gl-glass.app-folder-dialog, .gl-shell.gl-glass.window-caption,
+.gl-shell.gl-glass.window-close {
+    background-color: transparent; border-color: transparent; box-shadow: none; color: #f8f8fa;
+}
+.gl-shell.gl-glass.search-entry.gl-light, .gl-shell.gl-glass.window-caption.gl-light, .gl-shell.gl-glass.window-close.gl-light { color: #1c1c21; }
+.gl-shell.gl-glass.workspace-thumbnails { border-radius: 12px; }
+.gl-shell.gl-glass.search-entry:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
+.gl-shell.gl-glass .list-search-result:hover, .gl-shell.gl-glass .list-search-result:selected, .gl-shell.gl-glass .list-search-result:focus,
+.gl-shell.gl-glass .search-provider-icon:hover, .gl-shell.gl-glass .overview-tile:hover, .gl-shell.gl-glass .overview-tile:focus {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+/* the lock screen (extension.js): its backdrop is already blurred, so a wash and a lit hairline are the glass */
+.gl-lock-on .unlock-dialog-notifications-container .message, .gl-lock-on .unlock-dialog-notification-source,
+.gl-lock-on .unlock-dialog .login-dialog-prompt-entry, .gl-lock-on .unlock-dialog .login-dialog-button {
+    background-color: rgba(255, 255, 255, 0.13); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+}
+.gl-lock-on .unlock-dialog .login-dialog-prompt-entry:focus { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); }
+.gl-shell.gl-glass .screenshot-ui-type-button { background-color: transparent; }
+.gl-shell.gl-glass .screenshot-ui-type-button:checked, .gl-shell.gl-glass .screenshot-ui-type-button:hover { background-color: rgba(255, 255, 255, 0.34); }

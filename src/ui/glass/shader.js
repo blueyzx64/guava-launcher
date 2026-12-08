@@ -4,7 +4,7 @@ import {SCENE} from '../islandShape.js';
 
 export const DECL = `
 uniform float u_w; uniform float u_h; uniform vec2 u_org; uniform vec2 u_max0; uniform vec2 u_max1; uniform vec2 u_max2;
-uniform float u_light; uniform float u_px; uniform float u_flat; uniform float u_bar;
+uniform float u_light; uniform float u_px; uniform float u_flat;
 uniform float u_shadow; uniform float u_outline; uniform float u_goo;
 ${SCENE}
 vec2 uvAt(vec2 q) { return clamp((q - u_org) / vec2(u_w, u_h), 0.0, 1.0); }
@@ -72,21 +72,18 @@ float dark = 1.0 - (1.0 - sh) * (1.0 - ring);
 vec3 g = vec3(0.0);
 if (cover > 0.0) {
     float half_ = max(min(u_rect.z, u_rect.w), 1.0);
-    float t = clamp(-d / min(mix(48.0, 14.0, u_bar), half_), 0.0, 1.0), u = 1.0 - t; // a bar has a narrow rim
-    vec2 off = bend(n, t, min(mix(66.0, 14.0, u_bar), half_ * 1.4));
+    float t = clamp(-d / min(48.0, half_), 0.0, 1.0), u = 1.0 - t;
+    vec2 off = bend(n, t, min(66.0, half_ * 1.4));
     g = vec3(softAt(p + off * 1.015).r, softAt(p + off).g, softAt(p + off * 0.985).b);
     g = mix(g, vec3(sharpAt(p + off * 1.015).r, sharpAt(p + off).g, sharpAt(p + off * 0.985).b), u * u * mix(0.5, 0.8, u_light));
     g = body(g, p + off, t);
-    g = min(edge(g, d, n, env, 0.0), 1.0);
-    // At bar height there is nothing behind to bend: the light on the glass itself shows what it is, a gloss over the upper
-    // half and a glow gathered along the bottom
+    // At bar height (the resting island) the glass is clear, not frosted: what is behind stays sharp, under a thin tint
     float slim = (1.0 - smoothstep(17.0, 36.0, u_rect.w)) * (1.0 - u_flat); // u_flat: a small widget elsewhere
     if (slim > 0.0) {
-        float down = clamp((p.y - u_rect.y + u_rect.w) / max(2.0 * u_rect.w, 1.0), 0.0, 1.0);
-        float gloss = (1.0 - smoothstep(0.08, 0.52, down)) * smoothstep(0.5, 3.0, -d);
-        float pool = smoothstep(0.52, 1.0, down) * (1.0 - smoothstep(1.0, 9.0, -d));
-        g = mix(g, vec3(1.0), slim * min(0.17 * gloss + 0.22 * pool, 0.3));
+        vec3 clear = vec3(sharpAt(p + off * 1.015).r, sharpAt(p + off).g, sharpAt(p + off * 0.985).b);
+        g = mix(g, mix(clear, vec3(u_light), mix(0.26, 0.46, u_light)), slim);
     }
+    g = min(edge(g, d, n, env, 0.0), 1.0);
 }
 vec4 full = vec4(g * cover, cover + (1.0 - cover) * dark);
 if (u_outline > 0.004) full = mix(full, outline(d, cover), u_outline);

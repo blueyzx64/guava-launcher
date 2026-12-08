@@ -40,18 +40,19 @@ export class ShellGlass {
         // For what GNOME draws without a widget of its own to dress (the keyboard's extra keys)
         this._root = ['gl-shell-on', ...mode === 'light' ? ['gl-shell-light'] : []];
         for (const c of this._root) Main.uiGroup.add_style_class_name(c);
-        this._dress(Main.panel, {bar: true});
+        // At rest the bar is clear: a thin tint for the text, nothing blurred (stylesheet #panel.gl-clear)
+        this._barClasses = ['gl-clear', ...mode === 'light' ? ['gl-light'] : []];
+        for (const c of this._barClasses) Main.panel.add_style_class_name(c);
         this._menus();
         this._dialogs();
         this._popups();
         this._overview();
     }
 
-    /** The overview: search entry and result cards, dash, workspace thumbnails, app folders, window titles. */
+    /** The overview: search entry and result cards, workspace thumbnails, app folders, window titles. */
     _overview() {
         const controls = Main.overview._overview?.controls;
         this._dress(Main.overview.searchEntry);
-        this._dress(Main.overview.dash?._background);
         this._dress(controls?._thumbnailsBox);
         this._after(Search.ListSearchResults.prototype, 'updateSearch', r => this._dress(r._container));
         this._after(AppDisplay.AppFolderDialog.prototype, 'popup', d => this._dress(d._viewBox));
@@ -96,9 +97,9 @@ export class ShellGlass {
         });
     }
 
-    _dress(actor, o) {
+    _dress(actor) {
         if (!actor || this._dressed.has(actor)) return;
-        setGlass(actor, this._mode, o);
+        setGlass(actor, this._mode);
         actor.add_style_class_name('gl-shell');
         this._dressed.set(actor, actor.connect('destroy', () => this._dressed.delete(actor)));
     }
@@ -125,6 +126,7 @@ export class ShellGlass {
 
     destroy() {
         this._inj.clear();
+        for (const c of this._barClasses) Main.panel.remove_style_class_name(c);
         for (const [object, id] of this._signals) object.disconnect(id);
         this._signals = [];
         for (const [actor, id] of this._dressed) {

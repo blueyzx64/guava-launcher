@@ -90,7 +90,7 @@ if (cover > 0.0) {
         clear = clamp(mix(vec3(lum(clear)), clear, 1.15), 0.0, 1.0);
         g = mix(g, mix(clear, vec3(u_light), 0.29), lens);
     }
-    g = min(edge(g, d, n, env, 0.0), 1.0);
+    g = min(mix(edge(g, d, n, env, 0.0), g, u_bar), 1.0); // the top bar has no lit edge along its foot
 }
 vec4 full = vec4(g * cover, cover + (1.0 - cover) * dark);
 if (u_outline > 0.004) full = mix(full, outline(d, cover), u_outline);

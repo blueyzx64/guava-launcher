@@ -323,6 +323,66 @@ export function glassBox(w, h, r, light = false) {
 
 const dressed = new WeakMap(); // widget -> {mode, effect, id}
 
+// Every uniform of the shader is given: one left alone can keep what another glass last set in the shared program
+function uniforms(p, mode, bar, lens) {
+    const floats = [['u_light', mode === 'light' ? 1 : 0], ['u_scale', 1], ['u_flat', 1], ['u_lens', lens ? 1 : 0], ['u_bar', bar ? 1 : 0],
+        ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0]];
+    for (const [name, v] of floats) set1(p, name, v);
+    for (const name of ['u_orbL', 'u_orbR', 'u_caps', 'u_desk', 'u_ghost']) p.set_uniform_float(p.get_uniform_location(name), 4, 1, OFF);
+}
+
+/**
+ * Glass lying on a glass (a keyboard's keys): drawn from the surface's own copy of what is behind, with no capture or blur of
+ * its own, so forty keys cost forty draws.
+ */
+export const LensEffect = GObject.registerClass({GTypeName: 'GuavaLensEffect'}, class LensEffect extends Clutter.Effect {
+    _init(surface, mode) {
+        super._init();
+        this._surface = surface;
+        this._mode = mode;
+        this._from = null; // the surface's copy this pipeline reads: remade when the surface grows
+        this._out = null;
+    }
+
+    vfunc_paint_node(node, _ctx) {
+        const fx = dressed.get(this._surface)?.effect;
+        if (fx?._ready) this._draw(node, this.get_actor(), fx);
+        node.add_child(new Clutter.ActorNode(this.get_actor(), -1));
+    }
+
+    _draw(node, actor, fx) {
+        if (this._from !== fx._cap) {
+            this._from = fx._cap;
+            this._out = pass(fx._ctx, fx._soft.texture, DECL, CODE);
+            for (const [i, t] of [[1, fx._cap], [2, fx._far]]) {
+                this._out.set_layer_texture(i, t.texture);
+                this._out.set_layer_filters(i, Cogl.PipelineFilter.LINEAR, Cogl.PipelineFilter.LINEAR);
+                this._out.set_layer_wrap_mode(i, Cogl.PipelineWrapMode.CLAMP_TO_EDGE);
+            }
+            uniforms(this._out, this._mode, false, false);
+        }
+        const o = this._out, [w, h] = [actor.width, actor.height], [W, H] = [this._surface.width, this._surface.height];
+        const [x, y] = actor.get_transformed_position(), [sx, sy] = this._surface.get_transformed_position();
+        const [ox, oy] = [x - sx, y - sy];
+        o.set_uniform_float(o.get_uniform_location('u_rect'), 4, 1, [w / 2, h / 2, w / 2, h / 2]);
+        o.set_uniform_float(o.get_uniform_location('u_org'), 2, 1, [-ox, -oy]);
+        set1(o, 'u_r', Math.min(actor.get_theme_node().get_border_radius(St.Corner.TOPLEFT), w / 2, h / 2));
+        set1(o, 'u_w', W);
+        set1(o, 'u_h', H);
+        [fx._soft, fx._cap, fx._far].forEach((t, i) => o.set_uniform_float(o.get_uniform_location(`u_max${i}`), 2, 1, [t.w / t.cw, t.h / t.ch]));
+        set1(o, 'u_px', 1 / (actor.get_resource_scale?.() || 1));
+        const a = actor.get_paint_opacity() / 255;
+        color ??= new Cogl.Color();
+        color.init_from_4f(a, a, a, a);
+        o.set_color(color);
+        const pn = new Clutter.PipelineNode(o);
+        pn.set_name('GuavaLens');
+        const [mx, my] = [fx._soft.w / fx._soft.cw, fx._soft.h / fx._soft.ch];
+        pn.add_texture_rectangle(place(0, 0, w, h), ox / W * mx, oy / H * my, (ox + w) / W * mx, (oy + h) / H * my);
+        node.add_child(pn);
+    }
+});
+
 /**
  * Liquid glass behind any St widget, in its own rounded box: the effect draws it under the widget, so it moves and fades with it.
  * `mode` is 'dark', 'light' or null (solid, as without Guava's glass); the stylesheet clears the fill of what has gl-glass.
@@ -339,12 +399,7 @@ export function setGlass(actor, mode, {bar = false, lens = bar} = {}) {
         actor.remove_style_class_name('gl-light');
     }
     if (!mode) return;
-    // Every uniform of the shader is given: one left alone can keep what another glass last set in the shared program
-    const floats = [['u_light', mode === 'light' ? 1 : 0], ['u_scale', 1], ['u_flat', 1], ['u_lens', lens ? 1 : 0], ['u_bar', bar ? 1 : 0], ['u_goo', 0], ['u_shadow', 0], ['u_outline', 0]];
-    const host = {dressed: true, bar, region: null, _uniformsTo: p => {
-        for (const [name, v] of floats) set1(p, name, v);
-        for (const name of ['u_orbL', 'u_orbR', 'u_caps', 'u_desk', 'u_ghost']) p.set_uniform_float(p.get_uniform_location(name), 4, 1, OFF);
-    }};
+    const host = {dressed: true, bar, region: null, _uniformsTo: p => uniforms(p, mode, bar, lens)};
     const effect = new CaptureEffect(host);
     track();
     views.add(actor);

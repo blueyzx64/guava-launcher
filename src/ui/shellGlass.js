@@ -15,7 +15,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
 
-import {setGlass} from './glass/glassView.js';
+import {LensEffect, setGlass} from './glass/glassView.js';
 
 const descendants = (actor, cls) => actor.get_children().flatMap(c => [...c.has_style_class_name?.(cls) ? [c] : [], ...descendants(c, cls)]);
 
@@ -34,7 +34,8 @@ export class ShellGlass {
     /** @param {'dark'|'light'} mode */
     constructor(mode) {
         this._mode = mode;
-        this._dressed = new Map(); // actor -> its destroy handler
+        this._dressed = new Map();
+        this._lenses = new Map(); // keyboard key -> its lens // actor -> its destroy handler
         this._inj = new InjectionManager();
         this._signals = [];
         // For what GNOME draws without a widget of its own to dress (the keyboard's extra keys)
@@ -72,7 +73,7 @@ export class ShellGlass {
         this._after(OsdMonitorLabeler.OsdMonitorLabeler.prototype, 'show', l => { for (const o of l._osdLabels) this._dress(o._label); });
         this._after(MessageTray.MessageTray.prototype, '_showNotification', tray => this._dress(tray._banner));
         this._after(IbusCandidatePopup.CandidatePopup.prototype, '_updateVisibility', p => this._dress(p.bin.get_child()));
-        this._after(Keyboard.KeyboardManager.prototype, 'open', k => this._dress(k.keyboardActor));
+        this._after(Keyboard.KeyboardManager.prototype, 'open', k => this._keyboard(k.keyboardActor));
         const shot = Main.screenshotUI;
         this._dress(shot?._panel);
         for (const a of shot?.get_children() ?? []) if (a.has_style_class_name?.('screenshot-ui-tooltip')) this._dress(a);
@@ -122,6 +123,28 @@ export class ShellGlass {
         this._dress(find(actor), {lens: true});
     }
 
+    /** The on-screen keyboard is glass, and each key a lens on it. GNOME builds a layout whole before it adds it. */
+    _keyboard(keyboard) {
+        if (!keyboard || this._dressed.has(keyboard)) return;
+        this._dress(keyboard);
+        this._keys(keyboard, keyboard);
+        const pages = keyboard._aspectContainer;
+        if (pages) this._connect(pages, 'child-added', (_pages, layout) => this._keys(layout, keyboard));
+        keyboard.connectObject('destroy', () => {
+            this._signals = this._signals.filter(([object]) => object !== pages);
+        }, this);
+    }
+
+    _keys(root, keyboard) {
+        for (const key of descendants(root, 'keyboard-key')) {
+            if (this._lenses.has(key)) continue;
+            const effect = new LensEffect(keyboard, this._mode);
+            key.add_effect(effect);
+            this._lenses.set(key, effect);
+            key.connectObject('destroy', () => this._lenses.delete(key), this);
+        }
+    }
+
     _before(proto, name, fn) {
         if (typeof proto?.[name] !== 'function') return;
         this._inj.overrideMethod(proto, name, orig => function (...args) {
@@ -134,6 +157,12 @@ export class ShellGlass {
 
     destroy() {
         this._inj.clear();
+        for (const [key, effect] of this._lenses) {
+            key.disconnectObject(this);
+            key.remove_effect(effect);
+        }
+        this._lenses.clear();
+        for (const a of this._dressed.keys()) a.disconnectObject(this);
         for (const [object, id] of this._signals) object.disconnect(id);
         this._signals = [];
         for (const [actor, id] of this._dressed) {

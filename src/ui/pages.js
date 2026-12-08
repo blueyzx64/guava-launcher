@@ -91,7 +91,6 @@ const ACTION_WORDS = {ruler: ['measure'], ocr: ['ocr', 'text', 'capture', 'extra
     quick: ['settings', 'wifi', 'bluetooth'], downloads: ['notifications', 'inbox'], media: ['music', 'player'], desktop: ['desktop', 'windows']};
 const actionItems = (island, services) => SEARCH_ACTIONS.map(([id, label, glyph]) => ({id, kind: 'Action', name: label, iconName: glyph,
     words: [...label.toLowerCase().split(/[\s()]+/).filter(Boolean), ...(ACTION_WORDS[id] ?? [])], launch: () => searchAction(id, island, services)}));
-const SUGGESTED_ACTIONS = ['ruler', 'allApps', 'paste'];
 
 export function showInFiles(uri) {
     Gio.DBus.session.call('org.freedesktop.FileManager1', '/org/freedesktop/FileManager1', 'org.freedesktop.FileManager1', 'ShowItems',
@@ -157,7 +156,10 @@ export function buildSearchPage({island, sz, services, query, tooltip}) {
     tools.y_align = CENTER;
     for (const [i, id] of SEARCH_SHORTCUTS.entries()) {
         const [, label, glyph] = SEARCH_ACTIONS.find(a => a[0] === id);
-        tools.add_child(enters(iconButton({glyph, size: 32, iconSize: 15, variant: 'chip', label, tooltip, onClick: () => searchAction(id, island, services)}), 'icon', i));
+        const button = iconButton({glyph, size: 32, iconSize: 15, variant: 'chip', label, tooltip, onClick: () => searchAction(id, island, services)});
+        // The ruler is experimental: it shows only while its setting is on
+        if (id === 'ruler') services.settings.bind('screen-ruler', button, 'visible', Gio.SettingsBindFlags.GET);
+        tools.add_child(enters(button, 'icon', i));
     }
     field.add_child(tools);
     // Ctrl+1..4 switch the mode (Apps, Files, Actions, Clipboard); the section title names the one in use
@@ -267,7 +269,7 @@ export function buildSearchPage({island, sz, services, query, tooltip}) {
         if (!animate) { akp.visible = false; return; }
         akp.ease({opacity: 0, scale_x: 0.94, scale_y: 0.94, translation_y: 6, duration: 100, mode: Clutter.AnimationMode.EASE_OUT_QUAD, onStopped: () => { akp.visible = false; }});
     };
-    const actions = actionItems(island, services);
+    const allActions = actionItems(island, services);
     const setMode = i => {
         closeAkp(false);
         if (SEARCH_MODES[i].id === 'clipboard') { island.openPaste(); return; }
@@ -312,6 +314,8 @@ export function buildSearchPage({island, sz, services, query, tooltip}) {
         closeAkp(false);
         rows.destroy_all_children();
         const id = SEARCH_MODES[mode]?.id;
+        const ruler = services.settings.get_boolean('screen-ruler');
+        const actions = ruler ? allActions : allActions.filter(a => a.id !== 'ruler');
         const got = sys.q === q ? sys : {Setting: [], File: []};
         askSystem(q);
         if (id === 'apps') {
@@ -328,7 +332,7 @@ export function buildSearchPage({island, sz, services, query, tooltip}) {
             const more = [...apps.slice(2, ROWS - Math.min(2, tools.length)), ...tools, ...got.Setting.slice(1), ...got.File.slice(1)];
             results = [...first, ...more].slice(0, ROWS);
         } else {
-            results = [...services.apps.search('', 2), ...SUGGESTED_ACTIONS.map(a => actions.find(x => x.id === a))];
+            results = [...services.apps.search('', 2), ...[ruler ? 'ruler' : 'ocr', 'allApps', 'paste'].map(a => actions.find(x => x.id === a))];
         }
         sect.text = sectionTitle(q, results.length, mode).toUpperCase();
         // Hover picks the row; a pointer resting while rows change under it does not
@@ -384,6 +388,8 @@ export function buildSearchPage({island, sz, services, query, tooltip}) {
     let chipsKey = recent.join('\n'), fresh = true;
     const refreshChips = () => { const k = recent.join('\n'); if (k !== chipsKey) { chipsKey = k; renderChips(); fresh = false; } };
     // Opening with the same query and nothing new does no work; a closed page is refreshed while hidden (hooks.refresh)
+    const rulerId = services.settings.connect('changed::screen-ruler', () => { fresh = false; });
+    page.connect('destroy', () => services.settings.disconnect(rulerId));
     page.hooks.reset = q => {
         refreshChips();
         if (mode !== -1) { mode = -1; fresh = false; }

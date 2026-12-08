@@ -76,6 +76,7 @@ export class Controller {
             apps: new AppIndex(),
             system: new SystemSearch(),
             activities,
+            settings: this._settings,
             mpris: new MprisSource(src),
             timer: new TimerSource(src),
             downloads: new DownloadsSource(src),

@@ -19,7 +19,7 @@ Supports **GNOME 50 and 51**. Tested on Fedora 44.
 - **Top bar**: hides over windows, shortcut buttons, window controls.
 - **Windows**: new windows open centred (at the app's own size, as a square, or filling the screen), a window asking for attention comes to the workspace and screen you are on, minimise into the island, fullscreen windows on their own workspace, throw to tile (experimental).
 - **Apps in search**: drag an app onto the left or right half of the screen to open it tiled there, or onto the middle to open it full-screen on a new workspace; right-click it to copy its uninstall command (dnf or rpm-ostree, Flatpak, AppImage) for a terminal.
-- **Extras**: shake to find the pointer, a Caps Lock badge, ruler, colour picker, text capture, Paste as, clipboard history.
+- **Extras**: shake to find the pointer, a Caps Lock badge, colour picker, text capture, Paste as, clipboard history, screen ruler (experimental, off by default).
 
 ## Install
 ```sh

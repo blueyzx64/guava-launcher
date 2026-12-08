@@ -9,9 +9,9 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 const KEYS = ['search-shortcut', 'overview-shortcut', 'paste-shortcut', 'desktop-shortcut', 'ocr-shortcut', 'super-opens-search',
     'drag-to-tile', 'uninstall-command', 'new-window-size', 'attention-brings-window', 'island-motion', 'throw-to-tile',
     'maximized-workspace', 'window-controls', 'window-controls-side', 'top-bar-autohide', 'bar-overflow',
-    'bar-tools', 'shake-to-find', 'caps-badge'];
+    'bar-tools', 'screen-ruler', 'shake-to-find', 'caps-badge'];
 
-const TOOLS = [['picker', 'Colour picker', 'color-select-symbolic'], ['ruler', 'Screen ruler', 'guava-ruler-symbolic'],
+const TOOLS = [['picker', 'Colour picker', 'color-select-symbolic'], ['ruler', 'Screen ruler (experimental)', 'guava-ruler-symbolic'],
     ['ocr', 'Text capture', 'guava-text-capture-symbolic'], ['clipboard', 'Clipboard', 'edit-paste-symbolic'],
     ['desktop', 'Show desktop', 'user-desktop-symbolic'], ['screenshot', 'Screenshot', 'camera-photo-symbolic']];
 
@@ -166,6 +166,7 @@ export default class GuavaPreferences extends ExtensionPreferences {
         for (const [key, title, iconName] of TOOLS) {
             const row = new Adw.SwitchRow({title});
             row.add_prefix(new Gtk.Image({icon_name: iconName}));
+            if (key === 'ruler') s.bind('screen-ruler', row, 'sensitive', Gio.SettingsBindFlags.GET);
             const sync = () => { const on = s.get_strv('bar-tools').includes(key); if (row.active !== on) row.active = on; };
             sync();
             row.connect('notify::active', () => {
@@ -188,6 +189,8 @@ export default class GuavaPreferences extends ExtensionPreferences {
         this._toggle(g, 'caps-badge', 'Caps Lock at the text cursor',
             'Green for a moment when you start typing or enter a text field, white as it turns off; the island always shows Caps Lock',
             'input-keyboard-symbolic');
+        this._toggle(g, 'screen-ruler', 'Screen ruler (experimental)', 'Measure what is on screen, from search or the top bar',
+            'guava-ruler-symbolic');
         return page;
     }
 

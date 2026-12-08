@@ -61,6 +61,7 @@ export class TopBarTools {
         this._desktopOn = desktopOn;
         this._buttons = new Map();
         disposer.connect(settings, 'changed::bar-tools', () => this._build());
+        disposer.connect(settings, 'changed::screen-ruler', () => this._build());
         disposer.add(() => { this._clear(); iconTheme = null; });
         this._build();
     }
@@ -73,6 +74,7 @@ export class TopBarTools {
     _build() {
         this._clear();
         const on = new Set(this._settings.get_strv('bar-tools'));
+        if (!this._settings.get_boolean('screen-ruler')) on.delete('ruler');
         const box = Main.panel._rightBox;
         let at = box.get_children().indexOf(Main.panel.statusArea.quickSettings?.container);
         if (at < 0) at = 0;

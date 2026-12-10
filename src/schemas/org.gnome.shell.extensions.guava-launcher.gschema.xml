@@ -114,16 +114,6 @@
       <default>true</default>
       <summary>Liquid glass on the island, the top bar, menus, dialogs and pop-ups</summary>
     </key>
-    <key name="glass-transparency" type="i">
-      <range min="0" max="100"/>
-      <default>50</default>
-      <summary>How see-through the glass is, in percent: 100 has no frost or tint, 0 twice the usual</summary>
-    </key>
-    <key name="glass-refraction" type="i">
-      <range min="0" max="100"/>
-      <default>50</default>
-      <summary>How far the glass's edges bend what is behind, in percent: 0 not at all, 100 twice the usual</summary>
-    </key>
     <key name="screen-ruler" type="b">
       <default>false</default>
       <summary>The screen ruler, in search and the top bar (experimental)</summary>

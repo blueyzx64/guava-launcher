@@ -48,7 +48,7 @@
     </key>
     <key name="throw-to-tile" type="b">
       <default>true</default>
-      <summary>A window thrown sideways takes that half of the screen (experimental)</summary>
+      <summary>A window thrown sideways takes that half of the screen</summary>
     </key>
     <key name="new-window-size" type="s">
       <choices><choice value="square"/><choice value="fill"/><choice value="app"/></choices>

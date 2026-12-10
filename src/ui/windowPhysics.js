@@ -9,8 +9,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {throwSide} from '../model/throw.js';
 
 const MOTION = Object.freeze({
-    tileMs: 460, // a thrown window lands in its half: a spring, one small overshoot
-    zeta: 0.72, // its damping ratio (about 3 % overshoot)
+    tileMs: 420, // a thrown window glides into its half
+    fadeMs: 160, // its picture gives way to the resized window
+    resizeWaitMs: 300, // how long after landing a window may take to draw its new size
     previewMs: 320, // the tile outline grows into place, ease-out-back
     radius: 18, // the outline's corners
 });
@@ -18,15 +19,11 @@ const MOTION = Object.freeze({
 const scaled = ms => Math.round(ms * St.Settings.get().slow_down_factor);
 const maximized = w => (typeof w.is_maximized === 'function' ? w.is_maximized() : (w.maximized_horizontally && w.maximized_vertically));
 
-/** A damped spring from 0 to 1 at t (0..1 of its time), damping ratio zeta: settles near 1 by t = 1. */
-function spring(t, zeta = MOTION.zeta) {
-    if (t >= 1) return 1;
-    const w = 9.5, wd = w * Math.sqrt(1 - zeta * zeta);
-    return 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + zeta * w / wd * Math.sin(wd * t));
-}
+/** A critically damped glide from 0 to 1 at t (0..1 of its time): quick start, soft landing, no overshoot. */
+const glide = t => (t >= 1 ? 1 : (1 - (1 + 8 * t) * Math.exp(-8 * t)) / (1 - 9 * Math.exp(-8)));
 
 /**
- * Windows with weight: a window thrown sideways lands in that half of the screen with a little bounce; the tile outline grows in
+ * Windows with weight: a window thrown sideways glides into that half of the screen; the tile outline grows in
  * with a small overshoot. Setting: throw-to-tile.
  */
 export class WindowPhysics {
@@ -94,12 +91,16 @@ export class WindowPhysics {
         try { content = actor.paint_to_content(new Mtk.Rectangle({x: fr.x, y: fr.y, width: fr.width, height: fr.height})); } catch {}
         w.move_resize_frame(true, to.x, to.y, to.w, to.h);
         if (!content || !St.Settings.get().enable_animations) return true;
-        this._land(actor, content, {x: fr.x, y: fr.y, w: fr.width, h: fr.height}, to);
+        this._land(w, actor, content, {x: fr.x, y: fr.y, w: fr.width, h: fr.height}, to);
         return true;
     }
 
-    /** The thrown window's picture springs from `from` to `to` (stage rects); the window shows again once it is there. */
-    _land(actor, content, from, to) {
+    /**
+     * The thrown window's picture glides from `from` to `to` (stage rects) on its transform only, both edges together and without
+     * overshoot. The window resizes under it, hidden; once its new size has been drawn the two cross-fade, so the reflowed content
+     * never jumps into view.
+     */
+    _land(w, actor, content, from, to) {
         this._landing?.destroy();
         const ghost = new Clutter.Actor({content, x: from.x, y: from.y, width: from.w, height: from.h, reactive: false});
         global.window_group.add_child(ghost);
@@ -108,17 +109,42 @@ export class WindowPhysics {
         actor.opacity = 0;
         const tl = new Clutter.Timeline({actor: ghost, duration: scaled(MOTION.tileMs)});
         tl.connect('new-frame', () => {
-            const e = spring(tl.get_progress());
-            ghost.set_position(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e);
-            ghost.set_size(Math.max(1, from.w + (to.w - from.w) * e), Math.max(1, from.h + (to.h - from.h) * e));
+            const e = glide(tl.get_progress());
+            ghost.translation_x = (to.x - from.x) * e;
+            ghost.translation_y = (to.y - from.y) * e;
+            ghost.set_scale((from.w + (to.w - from.w) * e) / from.w, (from.h + (to.h - from.h) * e) / from.h);
         });
-        const finish = () => {
-            if (this._landing === ghost) this._landing = null;
-            actor.opacity = 255;
-            ghost.ease({opacity: 0, duration: scaled(120), mode: Clutter.AnimationMode.EASE_OUT_QUAD, onStopped: () => ghost.destroy()});
+        let landed = false, resized = false, waitId = 0;
+        const reveal = () => {
+            if (!landed || !resized || this._landing !== ghost) return;
+            this._landing = null;
+            if (waitId) GLib.Source.remove(waitId);
+            waitId = 0;
+            w.disconnectObject(ghost);
+            // The window's next frame has its new size: the cross-fade starts after it is drawn
+            global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+                actor.ease({opacity: 255, duration: scaled(MOTION.fadeMs), mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+                ghost.ease({opacity: 0, duration: scaled(MOTION.fadeMs), mode: Clutter.AnimationMode.EASE_IN_QUAD, onStopped: () => ghost.destroy()});
+                return GLib.SOURCE_REMOVE;
+            });
         };
-        tl.connect('completed', finish);
-        ghost.connect('destroy', () => { tl.stop(); actor.opacity = 255; });
+        const r = w.get_frame_rect();
+        resized = Math.abs(r.width - to.w) < 2 && Math.abs(r.height - to.h) < 2;
+        w.connectObject('size-changed', () => { resized = true; reveal(); }, ghost);
+        tl.connect('completed', () => {
+            landed = true;
+            // A window that keeps its own size never reports a new one
+            waitId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, MOTION.resizeWaitMs, () => { waitId = 0; resized = true; reveal(); return GLib.SOURCE_REMOVE; });
+            reveal();
+        });
+        ghost.connect('destroy', () => {
+            tl.stop();
+            if (waitId) GLib.Source.remove(waitId);
+            w.disconnectObject(ghost);
+            if (this._landing === ghost) this._landing = null;
+            actor.remove_transition('opacity');
+            actor.opacity = 255;
+        });
         tl.start();
     }
 

@@ -4,7 +4,6 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
-import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -158,12 +157,10 @@ export class MagicLamp {
         const r = {kind, timeline, effect, clone};
         this._running.set(actor, r);
         // The bent window reaches past its own rectangle up to the island, and only that rectangle would be repainted: a smaller window
-        // left jagged, half-drawn pieces behind. The box around the window and its target, which the whole motion stays in, is repainted.
-        const x = Math.floor(Math.min(A.x, T.x)), y = Math.floor(Math.min(A.y, T.y));
-        const area = new Mtk.Rectangle({x, y, width: Math.ceil(Math.max(A.x + A.w, T.x + T.w)) - x, height: Math.ceil(Math.max(A.y + A.h, T.y + T.h)) - y});
+        // left jagged, half-drawn pieces behind (a repaint clipped to the box around window and target did too). The stage repaints whole.
         timeline.connect('new-frame', () => {
             effect.setProgress(p0 + (p1 - p0) * timeline.get_progress());
-            global.stage.queue_redraw_with_clip(area);
+            global.stage.queue_redraw();
         });
         timeline.connect('stopped', (_t, finished) => { if (finished) this._finish(actor); });
         r.gone = actor.connect('destroy', () => { this._running.delete(actor); r.clone?.destroy(); });

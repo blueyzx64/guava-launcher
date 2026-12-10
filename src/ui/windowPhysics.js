@@ -6,10 +6,13 @@ import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {throwSide} from '../model/throw.js';
+import {springAt, springParams} from '../model/spring.js';
+import {throwSide, throwVelocity} from '../model/throw.js';
+import {zoneRect} from '../model/windowPlace.js';
+import {windowGap} from './windowGaps.js';
 
 const MOTION = Object.freeze({
-    tileMs: 420, // a thrown window glides into its half
+    tileMs: 460, // a thrown window settles into its half: a critically damped spring of this period
     fadeMs: 160, // its picture gives way to the resized window
     resizeWaitMs: 300, // how long after landing a window may take to draw its new size
     previewMs: 320, // the tile outline grows into place, ease-out-back
@@ -18,9 +21,6 @@ const MOTION = Object.freeze({
 
 const scaled = ms => Math.round(ms * St.Settings.get().slow_down_factor);
 const maximized = w => (typeof w.is_maximized === 'function' ? w.is_maximized() : (w.maximized_horizontally && w.maximized_vertically));
-
-/** A critically damped glide from 0 to 1 at t (0..1 of its time): quick start, soft landing, no overshoot. */
-const glide = t => (t >= 1 ? 1 : (1 - (1 + 8 * t) * Math.exp(-8 * t)) / (1 - 9 * Math.exp(-8)));
 
 /**
  * Windows with weight: a window thrown sideways glides into that half of the screen; the tile outline grows in
@@ -84,14 +84,14 @@ export class WindowPhysics {
         const {w, actor} = drag;
         const area = w.get_work_area_current_monitor();
         if (!area || area.width < 200) return false;
-        const half = Math.floor(area.width / 2);
-        const to = {x: side === 'left' ? area.x : area.x + area.width - half, y: area.y, w: half, h: area.height};
+        const r = zoneRect(side, area, windowGap);
+        const to = {x: r.x, y: r.y, w: r.width, h: r.height};
         const fr = w.get_frame_rect();
         let content = null;
         try { content = actor.paint_to_content(new Mtk.Rectangle({x: fr.x, y: fr.y, width: fr.width, height: fr.height})); } catch {}
         w.move_resize_frame(true, to.x, to.y, to.w, to.h);
         if (!content || !St.Settings.get().enable_animations) return true;
-        this._land(w, actor, content, {x: fr.x, y: fr.y, w: fr.width, h: fr.height}, to);
+        this._land(w, actor, content, {x: fr.x, y: fr.y, w: fr.width, h: fr.height}, to, throwVelocity(drag.samples ?? []));
         return true;
     }
 
@@ -100,18 +100,26 @@ export class WindowPhysics {
      * overshoot. The window resizes under it, hidden; once its new size has been drawn the two cross-fade, so the reflowed content
      * never jumps into view.
      */
-    _land(w, actor, content, from, to) {
+    _land(w, actor, content, from, to, velocity) {
         this._landing?.destroy();
         const ghost = new Clutter.Actor({content, x: from.x, y: from.y, width: from.w, height: from.h, reactive: false});
         global.window_group.add_child(ghost);
         global.window_group.set_child_above_sibling(ghost, actor);
         this._landing = ghost;
         actor.opacity = 0;
-        const tl = new Clutter.Timeline({actor: ghost, duration: scaled(MOTION.tileMs)});
+        // It carries on at the speed it was thrown and settles without passing its place: the speed is capped at what a
+        // critically damped spring can take in without overshooting
+        const p = springParams({duration: MOTION.tileMs / 1000}, St.Settings.get().slow_down_factor);
+        const carry = (v, d) => (Math.sign(v) === Math.sign(d) ? Math.sign(v) * Math.min(Math.abs(v), p.omega * Math.abs(d)) : 0);
+        const vx = carry(velocity?.vx ?? 0, to.x - from.x), vy = carry(velocity?.vy ?? 0, to.y - from.y);
+        // Within 0.3 % of its place after 8 / omega: the last step on landing is a pixel or two
+        const tl = new Clutter.Timeline({actor: ghost, duration: Math.round(8 / p.omega * 1000)});
         tl.connect('new-frame', () => {
-            const e = glide(tl.get_progress());
-            ghost.translation_x = (to.x - from.x) * e;
-            ghost.translation_y = (to.y - from.y) * e;
+            const t = tl.get_elapsed_time() / 1000;
+            const x = springAt(p, from.x, vx, to.x, t).x, y = springAt(p, from.y, vy, to.y, t).x;
+            const e = springAt(p, 0, 0, 1, t).x;
+            ghost.translation_x = x - from.x;
+            ghost.translation_y = y - from.y;
             ghost.set_scale((from.w + (to.w - from.w) * e) / from.w, (from.h + (to.h - from.h) * e) / from.h);
         });
         let landed = false, resized = false, waitId = 0;
@@ -132,6 +140,9 @@ export class WindowPhysics {
         resized = Math.abs(r.width - to.w) < 2 && Math.abs(r.height - to.h) < 2;
         w.connectObject('size-changed', () => { resized = true; reveal(); }, ghost);
         tl.connect('completed', () => {
+            ghost.translation_x = to.x - from.x;
+            ghost.translation_y = to.y - from.y;
+            ghost.set_scale(to.w / from.w, to.h / from.h);
             landed = true;
             // A window that keeps its own size never reports a new one
             waitId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, MOTION.resizeWaitMs, () => { waitId = 0; resized = true; reveal(); return GLib.SOURCE_REMOVE; });

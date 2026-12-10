@@ -27,9 +27,9 @@ export function tileZone(x, y, monitor, top = monitor.y, band = CENTRE_BAND) {
     return x < mid ? 'left' : 'right';
 }
 
-/** The part of the work area a zone gives a window: a half, or all of it. */
-export function zoneRect(zone, area) {
-    const half = Math.floor(area.width / 2);
+/** The part of the work area a zone gives a window: a half, or all of it; two halves keep `gap` px between them. */
+export function zoneRect(zone, area, gap = 0) {
+    const half = Math.floor((area.width - gap) / 2);
     switch (zone) {
     case 'left': return {x: area.x, y: area.y, width: half, height: area.height};
     case 'right': return {x: area.x + area.width - half, y: area.y, width: half, height: area.height};

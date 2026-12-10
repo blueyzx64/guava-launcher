@@ -8,7 +8,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 // The keys the page offers; Reset all puts these back (internal keys, such as what Guava lent from GNOME, are left alone)
 const KEYS = ['search-shortcut', 'overview-shortcut', 'paste-shortcut', 'desktop-shortcut', 'ocr-shortcut', 'super-opens-search',
     'drag-to-tile', 'uninstall-command', 'new-window-size', 'attention-brings-window', 'island-motion', 'throw-to-tile',
-    'maximized-workspace', 'window-controls', 'window-controls-side', 'top-bar-autohide', 'bar-overflow',
+    'sharp-windows', 'window-gap', 'pointer-to-new-window', 'maximized-workspace', 'window-controls', 'window-controls-side', 'top-bar-autohide', 'bar-overflow',
     'bar-tools', 'battery-countdown', 'liquid-glass', 'screen-ruler', 'shake-to-find', 'caps-badge'];
 
 const TOOLS = [['picker', 'Colour picker', 'color-select-symbolic'], ['ruler', 'Screen ruler (experimental)', 'guava-ruler-symbolic'],
@@ -140,6 +140,12 @@ export default class GuavaPreferences extends ExtensionPreferences {
             [['app', "App's own size"], ['square', 'Square'], ['fill', 'Fill the screen']]);
         this._toggle(open, 'attention-brings-window', 'Windows asking for attention come to you',
             'A folder opened in the background comes to your workspace and screen; off, its workspace is shown instead');
+        const look = this._group(page, 'Look');
+        this._toggle(look, 'sharp-windows', 'Square corners', 'Apps drawn with GTK lose their rounded corners');
+        const gap = new Adw.SpinRow({title: 'Gap around tiled windows', subtitle: 'Pixels around maximised and tiled windows and between two halves; 0 for none',
+            adjustment: new Gtk.Adjustment({lower: 0, upper: 32, step_increment: 2})});
+        this._settings.bind('window-gap', gap, 'value', Gio.SettingsBindFlags.DEFAULT);
+        look.add(gap);
         const motion = this._group(page, 'Motion');
         this._choice(motion, 'island-motion', 'Show desktop', 'Minimised windows always go into the island and come back out by the magic lamp',
             [['lamp', 'Magic lamp'], ['flight', 'Fly into the hidden-windows card']]);

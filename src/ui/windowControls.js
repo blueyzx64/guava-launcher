@@ -111,6 +111,7 @@ export class WindowControls {
         this._button = null;
         this._wm = new Gio.Settings({schema_id: 'org.gnome.desktop.wm.preferences'});
         disposer.connect(settings, 'changed::window-controls', () => { this._writeCss(); this._syncMenu(); this._sync(); });
+        disposer.connect(settings, 'changed::sharp-windows', () => this._writeCss());
         disposer.connect(settings, 'changed::window-controls-side', () => { this._build(); this._layout(); });
         // Both after the controller's own handlers, which set the ink
         disposer.connect(settings, 'changed::liquid-glass', () => this._sync());
@@ -178,8 +179,8 @@ export class WindowControls {
     }
 
     _writeCss() {
-        const hide = this._mode !== 'never';
-        this._css.write({3: gtkBlock(3, {maximized: hide, fullscreen: hide}), 4: gtkBlock(4, {maximized: hide, fullscreen: hide})});
+        const o = {maximized: this._mode !== 'never', fullscreen: this._mode !== 'never', sharp: this._settings.get_boolean('sharp-windows')};
+        this._css.write({3: gtkBlock(3, o), 4: gtkBlock(4, o)});
     }
 
     _unfollow() {

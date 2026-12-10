@@ -76,13 +76,13 @@ function searchAction(id, island, services) {
     case 'quick': return island.openCard('quickSettings');
     case 'overview': close(); return act.overview();
     case 'desktop': close(); return act.showDesktop();
-    case 'ruler': close(); return services.tools.ruler.start();
-    case 'ocr': close(); return services.tools.ocr.start();
+    case 'ruler': return services.tools.start(services.tools.ruler);
+    case 'ocr': return services.tools.start(services.tools.ocr);
     case 'paste': return island.openPaste();
     case 'clipboard': return island.openClipboard();
     case 'emoji': return island.openEmoji();
     case 'screenshot': close(); return act.screenshot();
-    case 'color': close(); return services.tools.color.start();
+    case 'color': return services.tools.start(services.tools.color);
     default: throw new RangeError(id);
     }
 }

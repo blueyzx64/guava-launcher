@@ -109,8 +109,9 @@ export class Controller {
         const arrive = () => this._peeks?.arrive(GENIE.minimizeMs + ARRIVE_LINGER_MS);
         this._services.desktop = new DesktopSource({...src, pillRect: () => this._pillRect(), toIsland, arrive});
         new PublishSource(src);
-        // A tool started from a panel waits for the island to fold back, so the capture shows the resting island
-        const settled = fn => {
+        // A tool works on the desktop: started over the overview it closes it first (the tools hide while the overview shows).
+        // Started from a panel it waits for the island to fold back, so the capture shows the resting island.
+        const settled = fn => this._afterOverview(() => {
             if (this._toolWait) GLib.Source.remove(this._toolWait);
             this._toolWait = 0;
             if (!this._pill?.animating) { fn(); return; }
@@ -121,7 +122,7 @@ export class Controller {
                 fn();
                 return GLib.SOURCE_REMOVE;
             });
-        };
+        });
         d.add(() => { if (this._toolWait) GLib.Source.remove(this._toolWait); this._toolWait = 0; });
         const ruler = new Ruler({disposer: d, activities, onChange: changed, notify: t => this._services.toast(t)});
         const ocr = new Ocr({disposer: d, activities, onChange: changed, notify: t => this._services.toast(t),
@@ -130,12 +131,13 @@ export class Controller {
             notify: (t, hex) => (hex ? this._peeks?.feed.status({icon: 'color', tint: hex, cat: 'Color', text: t}) : this._services.toast(t))});
         this._services.tools = {
             ruler, ocr, color,
+            start: t => { panels().collapse(); settled(() => t.start()); },
             entries: [
-                {name: 'Screen ruler', iconName: ICON.ruler, words: ['ruler', 'measure'], run: () => { panels().collapse(); settled(() => ruler.start()); }},
-                {name: 'Text capture (OCR)', iconName: ICON.ocr, words: ['ocr', 'text', 'capture'], run: () => { panels().collapse(); settled(() => ocr.start()); }},
+                {name: 'Screen ruler', iconName: ICON.ruler, words: ['ruler', 'measure'], run: () => this._services.tools.start(ruler)},
+                {name: 'Text capture (OCR)', iconName: ICON.ocr, words: ['ocr', 'text', 'capture'], run: () => this._services.tools.start(ocr)},
                 {name: 'Paste as', iconName: ICON.pasteAs, words: ['paste', 'json'], run: () => panels().openPaste()},
                 {name: 'Clipboard', iconName: ICON.clipboard, words: ['clipboard', 'history', 'copied'], run: () => panels().openClipboard()},
-                {name: 'Color picker', iconName: ICON.color, words: ['color', 'colour', 'picker', 'eyedropper', 'hex'], run: () => { panels().collapse(); settled(() => color.start()); }},
+                {name: 'Color picker', iconName: ICON.color, words: ['color', 'colour', 'picker', 'eyedropper', 'hex'], run: () => this._services.tools.start(color)},
             ],
         };
 
@@ -197,7 +199,7 @@ export class Controller {
             'overview-shortcut': () => this._toggleOverview(),
             'desktop-shortcut': () => this._flight.toggle(),
             'paste-shortcut': () => this._afterOverview(() => this._panels?.openPaste()),
-            'ocr-shortcut': () => { const t = this._services.tools.ocr; if (t.running) t.stop(); else t.start(); },
+            'ocr-shortcut': () => { const t = this._services.tools.ocr; if (t.running) t.stop(); else settled(() => t.start()); },
         }});
 
         this._buildPill();

@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -85,20 +86,44 @@ export class ShellGlass {
 
     /** Every popup menu (indicators, quick settings, desktop, window, app and text field menus) passes through PopupMenu.open. */
     _menus() {
-        this._after(PopupMenu.PopupMenu.prototype, 'open', menu => {
-            // GNOME's calendar menu is lent to the island, which is glass already
-            if (menu.box.has_style_class_name('guava-datemenu')) return;
-            this._dress(menu.box);
-            // Quick settings' pages (network, power...) open over its tiles, each a card of its own
-            if (menu !== Main.panel.statusArea.quickSettings?.menu) return;
-            this._undim(menu);
-            for (const a of descendants(menu.actor, 'quick-toggle-menu')) {
-                this._dress(a, {deep: true}); // it lies over the tiles: blurred enough that they do not read through
-                for (const level of descendants(a, 'keyboard-brightness-level')) {
-                    for (const button of descendants(level, 'button')) this._lens(button, a);
-                }
+        this._after(PopupMenu.PopupMenu.prototype, 'open', menu => this._dressMenu(menu));
+        // The top bar's menus are dressed and styled ahead, while idle (shown and hidden again before a frame is drawn): GNOME styles
+        // a menu when it first shows, and quick settings' 500 actors made its first opening stall
+        const menus = Object.values(Main.panel.statusArea).map(item => item.menu).filter(m => m instanceof PopupMenu.PopupMenu);
+        this._idle = GLib.timeout_add(GLib.PRIORITY_LOW, 3000, () => {
+            const menu = menus.shift();
+            if (!menu) { this._idle = 0; return GLib.SOURCE_REMOVE; }
+            this._dressMenu(menu);
+            const bp = menu.actor;
+            if (!bp.visible) {
+                bp.show();
+                bp.get_preferred_size();
+                bp.hide();
             }
+            return GLib.SOURCE_CONTINUE;
         });
+    }
+
+    _dressMenu(menu) {
+        // GNOME's calendar menu is lent to the island, which is glass already
+        if (menu.box.has_style_class_name('guava-datemenu')) return;
+        this._dress(menu.box);
+        if (menu !== Main.panel.statusArea.quickSettings?.menu || this._pages) return;
+        this._undim(menu);
+        // Quick settings' pages (network, power...) open over its tiles, each a card of its own; one added later is dressed as it comes
+        this._pages = menu._overlay ?? menu.actor;
+        for (const page of this._pages.get_children()) this._dressPage(page);
+        this._connect(this._pages, 'child-added', (_o, page) => this._dressPage(page));
+    }
+
+    _dressPage(page) {
+        for (const a of [page, ...descendants(page, 'quick-toggle-menu')]) {
+            if (!a.has_style_class_name?.('quick-toggle-menu')) continue;
+            this._dress(a, {deep: true}); // it lies over the tiles: blurred enough that they do not read through
+            for (const level of descendants(a, 'keyboard-brightness-level')) {
+                for (const button of descendants(level, 'button')) this._lens(button, a);
+            }
+        }
     }
 
     /**
@@ -171,6 +196,7 @@ export class ShellGlass {
     _connect(object, signal, fn) { this._signals.push([object, object.connect(signal, fn)]); }
 
     destroy() {
+        if (this._idle) GLib.Source.remove(this._idle);
         this._inj.clear();
         this._wall.destroy();
         for (const [key, effect] of this._lenses) {

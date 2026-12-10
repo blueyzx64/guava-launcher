@@ -4,6 +4,7 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
+import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -29,23 +30,29 @@ const LampEffect = GObject.registerClass({GTypeName: 'GuavaLampEffect'}, class L
         this._F = F;
         this._T = T;
         this.p = 0;
+        this._rows = [];
         this.set_n_tiles(COLS, GENIE.rows);
     }
 
     setProgress(p) {
         this.p = p;
-        this._m = mouth(this._F, this._T, p);
+        // Rows are straight across (model/genie.js), so each row's two ends are worked out once per frame, not per vertex
+        const A = this._A, F = this._F, T = this._T, m = mouth(F, T, p);
+        const x0 = (A.x - F.x) / F.w, x1 = (A.x + A.w - F.x) / F.w;
+        this._rows = [];
+        for (let j = 0; j <= GENIE.rows; j++) {
+            const fy = (A.y + j / GENIE.rows * A.h - F.y) / F.h;
+            const a = geniePoint(F, T, x0, fy, p), b = geniePoint(F, T, x1, fy, p);
+            this._rows.push([a.x - A.x, b.x - A.x, Math.min(Math.max(a.y, m.y0), m.y1) - A.y]);
+        }
         this.invalidate();
     }
 
     vfunc_deform_vertex(width, height, v) {
-        const A = this._A, F = this._F;
-        const fx = (A.x + v.tx * A.w - F.x) / F.w, fy = (A.y + v.ty * A.h - F.y) / F.h;
-        const q = geniePoint(F, this._T, fx, fy, this.p), m = this._m;
-        q.y = Math.min(Math.max(q.y, m.y0), m.y1);
+        const [l, r, y] = this._rows[Math.round(v.ty * GENIE.rows)];
         // The mesh is in the offscreen's pixels (the actor's size times its scale)
-        v.x = (q.x - A.x) * width / A.w;
-        v.y = (q.y - A.y) * height / A.h;
+        v.x = (l + (r - l) * v.tx) * width / this._A.w;
+        v.y = y * height / this._A.h;
     }
 });
 
@@ -151,11 +158,12 @@ export class MagicLamp {
         const r = {kind, timeline, effect, clone};
         this._running.set(actor, r);
         // The bent window reaches past its own rectangle up to the island, and only that rectangle would be repainted: a smaller window
-        // left jagged, half-drawn pieces behind (a maximised one covers nearly the whole screen anyway). The stage repaints whole meanwhile.
+        // left jagged, half-drawn pieces behind. The box around the window and its target, which the whole motion stays in, is repainted.
+        const x = Math.floor(Math.min(A.x, T.x)), y = Math.floor(Math.min(A.y, T.y));
+        const area = new Mtk.Rectangle({x, y, width: Math.ceil(Math.max(A.x + A.w, T.x + T.w)) - x, height: Math.ceil(Math.max(A.y + A.h, T.y + T.h)) - y});
         timeline.connect('new-frame', () => {
-            const p = p0 + (p1 - p0) * timeline.get_progress();
-            effect.setProgress(p);
-            global.stage.queue_redraw();
+            effect.setProgress(p0 + (p1 - p0) * timeline.get_progress());
+            global.stage.queue_redraw_with_clip(area);
         });
         timeline.connect('stopped', (_t, finished) => { if (finished) this._finish(actor); });
         r.gone = actor.connect('destroy', () => { this._running.delete(actor); r.clone?.destroy(); });

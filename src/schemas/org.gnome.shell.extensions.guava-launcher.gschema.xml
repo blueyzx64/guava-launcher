@@ -46,10 +46,6 @@
       <default>true</default>
       <summary>The pointer glides to the middle of a window as it opens</summary>
     </key>
-    <key name="sharp-windows" type="b">
-      <default>true</default>
-      <summary>Every window has square corners (written to GTK's user stylesheet and taken out again when Guava stops); off, only maximised and tiled windows do</summary>
-    </key>
     <key name="throw-to-tile" type="b">
       <default>true</default>
       <summary>A window thrown sideways takes that half of the screen</summary>

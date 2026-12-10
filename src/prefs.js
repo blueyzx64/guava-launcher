@@ -8,7 +8,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 // The keys the page offers; Reset all puts these back (internal keys, such as what Guava lent from GNOME, are left alone)
 const KEYS = ['search-shortcut', 'overview-shortcut', 'paste-shortcut', 'desktop-shortcut', 'ocr-shortcut', 'super-opens-search',
     'drag-to-tile', 'uninstall-command', 'new-window-size', 'attention-brings-window', 'island-motion', 'throw-to-tile',
-    'sharp-windows', 'pointer-to-new-window', 'maximized-workspace', 'window-controls', 'window-controls-side', 'top-bar-autohide', 'bar-overflow',
+    'pointer-to-new-window', 'maximized-workspace', 'window-controls', 'window-controls-side', 'top-bar-autohide', 'bar-overflow',
     'bar-tools', 'battery-countdown', 'liquid-glass', 'screen-ruler', 'shake-to-find', 'caps-badge'];
 
 const TOOLS = [['picker', 'Colour picker', 'color-select-symbolic'], ['ruler', 'Screen ruler (experimental)', 'guava-ruler-symbolic'],
@@ -140,8 +140,6 @@ export default class GuavaPreferences extends ExtensionPreferences {
             [['app', "App's own size"], ['square', 'Square'], ['fill', 'Fill the screen']]);
         this._toggle(open, 'attention-brings-window', 'Windows asking for attention come to you',
             'A folder opened in the background comes to your workspace and screen; off, its workspace is shown instead');
-        const look = this._group(page, 'Look');
-        this._toggle(look, 'sharp-windows', 'Always square corners', 'Off: only maximised and tiled windows are square. Apps drawn with GTK');
         const motion = this._group(page, 'Motion');
         this._choice(motion, 'island-motion', 'Show desktop', 'Minimised windows always go into the island and come back out by the magic lamp',
             [['lamp', 'Magic lamp'], ['flight', 'Fly into the hidden-windows card']]);

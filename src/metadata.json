@@ -12,6 +12,6 @@
   ],
   "settings-schema": "org.gnome.shell.extensions.guava-launcher",
   "gettext-domain": "guava-launcher@guava",
-  "version-name": "1.9.1",
+  "version-name": "1.9.2",
   "url": "https://github.com/blueyzx64/guava-launcher"
 }

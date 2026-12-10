@@ -19,17 +19,10 @@ function rules(version, states) {
     return out.join('\n');
 }
 
-/** Square window corners: libadwaita's corner variable, GTK 4's own frame, and GTK 3's decoration and title bar. */
-const SHARP = {
-    4: 'window.csd {\n  --window-radius: 0px;\n  border-radius: 0;\n}',
-    3: 'decoration, window.csd > .titlebar, headerbar.titlebar, .titlebar:not(headerbar) {\n  border-radius: 0;\n}',
-};
-
-/** Our block for gtk-`version`.0/gtk.css, or '' when it has nothing to say. */
-export function gtkBlock(version, {maximized, fullscreen, sharp = false}) {
+/** Our block for gtk-`version`.0/gtk.css, or '' when nothing is hidden. */
+export function gtkBlock(version, {maximized, fullscreen}) {
     const states = [maximized && 'maximized', fullscreen && 'fullscreen'].filter(Boolean);
-    const parts = [states.length && rules(version, states), sharp && SHARP[version]].filter(Boolean);
-    return parts.length ? `${BEGIN}\n${parts.join('\n')}\n${END}\n` : '';
+    return states.length ? `${BEGIN}\n${rules(version, states)}\n${END}\n` : '';
 }
 
 /** The user's file with our block replaced by `block` (first, so their own rules still win), the rest untouched. */

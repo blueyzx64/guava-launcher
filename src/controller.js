@@ -36,6 +36,7 @@ import {Ruler} from './ui/tools/ruler.js';
 import {PillEvents} from './ui/pillEvents.js';
 import {PillPanels} from './ui/pillPanels.js';
 import {PillSurface} from './ui/pillSurface.js';
+import {setGlassLook} from './ui/glass/glassView.js';
 import {TopBar} from './ui/topBar.js';
 import {IslandRest} from './ui/islandRest.js';
 import {TopBarHide} from './ui/topBarHide.js';
@@ -160,6 +161,10 @@ export class Controller {
 
         // GNOME 51 also emits monitors-changed with an unchanged layout, and a rebuild drops an open panel
         d.connect(this._settings, 'changed::liquid-glass', () => this._buildPill());
+        const look = () => setGlassLook(this._settings.get_int('glass-transparency') / 100, this._settings.get_int('glass-refraction') / 100);
+        look();
+        d.connect(this._settings, 'changed::glass-transparency', look);
+        d.connect(this._settings, 'changed::glass-refraction', look);
         d.connect(St.Settings.get(), 'notify::high-contrast', () => this._buildPill());
         d.connect(Main.extensionManager, 'extension-state-changed', () => { if (otherGlass() !== this._otherGlass) this._buildPill(); });
         d.add(() => { this._shellGlass?.destroy(); this._shellGlass = null; });

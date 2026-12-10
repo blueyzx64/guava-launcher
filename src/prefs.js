@@ -9,7 +9,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 const KEYS = ['search-shortcut', 'overview-shortcut', 'paste-shortcut', 'desktop-shortcut', 'ocr-shortcut', 'super-opens-search',
     'drag-to-tile', 'uninstall-command', 'new-window-size', 'attention-brings-window', 'island-motion', 'throw-to-tile',
     'pointer-to-new-window', 'maximized-workspace', 'window-controls', 'window-controls-side', 'top-bar-autohide', 'bar-overflow',
-    'bar-tools', 'battery-countdown', 'liquid-glass', 'screen-ruler', 'shake-to-find', 'caps-badge'];
+    'bar-tools', 'battery-countdown', 'liquid-glass', 'glass-transparency', 'glass-refraction', 'screen-ruler', 'shake-to-find', 'caps-badge'];
 
 const TOOLS = [['picker', 'Colour picker', 'color-select-symbolic'], ['ruler', 'Screen ruler (experimental)', 'guava-ruler-symbolic'],
     ['ocr', 'Text capture', 'guava-text-capture-symbolic'], ['clipboard', 'Clipboard', 'edit-paste-symbolic'],
@@ -42,6 +42,18 @@ export default class GuavaPreferences extends ExtensionPreferences {
         const row = new Adw.SwitchRow({title, subtitle});
         if (iconName) row.add_prefix(new Gtk.Image({icon_name: iconName}));
         this._settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+        g.add(row);
+        return row;
+    }
+
+    /** A percentage, 0..100, as a slider with its value beside it. */
+    _slider(g, key, title, subtitle = '') {
+        const row = new Adw.ActionRow({title, subtitle});
+        const scale = new Gtk.Scale({adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: 5, page_increment: 10}),
+            digits: 0, draw_value: true, value_pos: Gtk.PositionType.LEFT, hexpand: true, width_request: 220, valign: Gtk.Align.CENTER});
+        scale.add_mark(50, Gtk.PositionType.BOTTOM, null); // as designed
+        this._settings.bind(key, scale.adjustment, 'value', Gio.SettingsBindFlags.DEFAULT);
+        row.add_suffix(scale);
         g.add(row);
         return row;
     }
@@ -196,6 +208,9 @@ export default class GuavaPreferences extends ExtensionPreferences {
         this._toggle(g, 'liquid-glass', 'Liquid glass', others
             ? 'Another blur or glass extension is on: Guava keeps its glass to the island and leaves the rest to it'
             : 'The island, top bar, menus, dialogs and pop-ups show what is behind them; solid with high contrast', 'weather-fog-symbolic');
+        for (const [key, title, subtitle] of [['glass-transparency', 'Glass transparency', 'More shows what is behind clearly; less frosts and tints it'],
+            ['glass-refraction', 'Glass refraction', 'How far the edges bend what is behind']])
+            this._settings.bind('liquid-glass', this._slider(g, key, title, subtitle), 'sensitive', Gio.SettingsBindFlags.GET);
         this._toggle(g, 'screen-ruler', 'Screen ruler (experimental)', 'Measure what is on screen, from search or the top bar',
             'guava-ruler-symbolic');
         return page;

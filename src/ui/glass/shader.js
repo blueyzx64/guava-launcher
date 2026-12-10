@@ -6,6 +6,8 @@ export const DECL = `
 uniform float u_w; uniform float u_h; uniform vec2 u_org; uniform vec2 u_max0; uniform vec2 u_max1; uniform vec2 u_max2;
 uniform float u_px; uniform float u_flat; uniform float u_lens; uniform float u_bar;
 uniform float u_shadow; uniform float u_outline; uniform float u_goo; uniform float u_deep;
+// the user's look, 0.5 as designed: u_clear 1 drops the frost and tint, u_refract 1 bends the rim twice as far
+uniform float u_clear; uniform float u_refract;
 ${SCENE}
 vec2 uvAt(vec2 q) { return clamp((q - u_org) / vec2(u_w, u_h), 0.0, 1.0); }
 vec3 softAt(vec2 q) { return texture2D(cogl_sampler0, uvAt(q) * u_max0).rgb; }
@@ -27,10 +29,11 @@ vec2 bend(vec2 n, float t, float amp) {
 vec3 body(vec3 g, vec2 q, float t) {
     // clear at the rim, an even blur over the face
     vec3 far = farAt(q);
-    g = mix(g, far, mix(0.36 * smoothstep(0.15, 0.8, t), 0.9, u_deep));
+    float veil = min(2.0 - 2.0 * u_clear, 1.0), shade = 2.0 - 2.0 * u_clear;
+    g = mix(g, far, mix(0.36 * smoothstep(0.15, 0.8, t), 0.9, u_deep) * veil);
     // only a touch more colour than what is behind: a stronger boost clips channels and turns skin and brown to magenta
     g = clamp(mix(vec3(lum(g)), g, 1.08), 0.0, 1.0);
-    g = mix(g, vec3(0.07, 0.07, 0.09), 0.08 + 0.22 * u_deep);
+    g = mix(g, vec3(0.07, 0.07, 0.09), (0.08 + 0.22 * u_deep) * shade);
     return tone(g, 0.38);
 }
 // the lit hairline and soft lip along an edge
@@ -65,9 +68,10 @@ vec3 g = vec3(0.0);
 if (cover > 0.0) {
     float half_ = max(min(u_rect.z, u_rect.w), 1.0);
     float t = clamp(-d / min(48.0, half_), 0.0, 1.0), u = 1.0 - t;
-    vec2 off = bend(n, clamp(-d / min(24.0, half_), 0.0, 1.0), min(24.0, half_ * 0.8));
+    vec2 off = bend(n, clamp(-d / min(24.0, half_), 0.0, 1.0), min(24.0, half_ * 0.8)) * 2.0 * u_refract;
     g = vec3(softAt(p + off * 1.04).r, softAt(p + off).g, softAt(p + off * 0.96).b);
-    g = mix(g, vec3(sharpAt(p + off * 1.04).r, sharpAt(p + off).g, sharpAt(p + off * 0.96).b), u * 0.85);
+    // above 50 % transparency the face clears from frosted to sharp
+    g = mix(g, vec3(sharpAt(p + off * 1.04).r, sharpAt(p + off).g, sharpAt(p + off * 0.96).b), max(u * 0.85, 2.0 * u_clear - 1.0));
     g = body(g, p + off, t);
     // Thin glass (the top bar, the docks, the island at rest) is a lens, not a frosted card: only lightly blurred, sharp at the
     // rim, which bends hard, under a 29 % tint
@@ -76,11 +80,11 @@ if (cover > 0.0) {
     if (lens > 0.0) {
         float bevel = min(mix(26.0, 14.0, u_bar), half_);
         float lt = clamp(-d / bevel, 0.0, 1.0), lu = 1.0 - lt;
-        vec2 lo = bend(n, lt, bevel * 1.1);
+        vec2 lo = bend(n, lt, bevel * 1.1) * 2.0 * u_refract;
         vec3 clear = vec3(sharpAt(p + lo * 1.05).r, sharpAt(p + lo).g, sharpAt(p + lo * 0.95).b);
         clear = mix(softAt(p + lo), clear, lu * lu * 0.75);
         clear = clamp(mix(vec3(lum(clear)), clear, 1.15), 0.0, 1.0);
-        g = mix(g, mix(clear, vec3(0.0), 0.29), lens);
+        g = mix(g, mix(clear, vec3(0.0), min(0.29 * (2.0 - 2.0 * u_clear), 1.0)), lens);
     }
     g = min(mix(edge(g, d, n, env, 0.0), g, u_bar), 1.0); // the top bar has no lit edge along its foot
 }

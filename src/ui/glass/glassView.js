@@ -19,6 +19,14 @@ import {CODE, DECL} from './shader.js';
 let paintedView = null;
 let tracking = 0;
 const views = new Set();
+const look = {clear: 0.5, refract: 0.5}; // the user's transparency and refraction, 0..1
+
+/** How see-through the glass is and how far its rim bends what is behind, each 0..1 (0.5 as designed). */
+export function setGlassLook(clear, refract) {
+    look.clear = clear;
+    look.refract = refract;
+    for (const v of views) v.queue_redraw();
+}
 
 function track() {
     if (tracking++) return;
@@ -270,6 +278,8 @@ const CaptureEffect = GObject.registerClass({GTypeName: 'GuavaGlassEffect'}, cla
         o.set_uniform_float(o.get_uniform_location('u_org'), 2, 1, [x, y]);
         [this._soft, this._cap, this._far].forEach((t, i) => o.set_uniform_float(o.get_uniform_location(`u_max${i}`), 2, 1, [t.w / t.cw, t.h / t.ch]));
         set1(o, 'u_px', 1 / (this.get_actor().get_resource_scale?.() || 1));
+        set1(o, 'u_clear', look.clear);
+        set1(o, 'u_refract', look.refract);
         const a = this.get_actor().get_paint_opacity() / 255;
         color ??= new Cogl.Color();
         color.init_from_4f(a, a, a, a);
@@ -378,6 +388,8 @@ export const LensEffect = GObject.registerClass({GTypeName: 'GuavaLensEffect'}, 
         set1(o, 'u_h', H);
         [fx._soft, fx._cap, fx._far].forEach((t, i) => o.set_uniform_float(o.get_uniform_location(`u_max${i}`), 2, 1, [t.w / t.cw, t.h / t.ch]));
         set1(o, 'u_px', 1 / (actor.get_resource_scale?.() || 1));
+        set1(o, 'u_clear', look.clear);
+        set1(o, 'u_refract', look.refract);
         const a = actor.get_paint_opacity() / 255;
         color ??= new Cogl.Color();
         color.init_from_4f(a, a, a, a);

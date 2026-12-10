@@ -23,7 +23,7 @@ export class PublishSource {
     }
 
     Publish(kind, json) {
-        if (!KINDS.includes(kind)) throw new GLib.Error(Gio.DBusError, Gio.DBusError.INVALID_ARGS, `unknown kind ${kind}`);
+        if (!KINDS.includes(kind) || kind === 'power') throw new GLib.Error(Gio.DBusError, Gio.DBusError.INVALID_ARGS, `unknown kind ${kind}`);
         let data;
         try { data = JSON.parse(json); } catch { throw new GLib.Error(Gio.DBusError, Gio.DBusError.INVALID_ARGS, 'bad json'); }
         this._act.start(kind, data);

@@ -8,6 +8,8 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import {AppMenu} from 'resource:///org/gnome/shell/ui/appMenu.js';
 
+import {inkMode} from '../model/ink.js';
+import {setGlass} from './glass/glassView.js';
 import {sourceOf, uninstallCommand} from '../model/uninstall.js';
 
 /**
@@ -30,6 +32,8 @@ export function addAppMenu(actor, appId, island) {
             Main.uiGroup.add_child(menu.actor);
             manager.addMenu(menu);
         }
+        // The menu's own box turns to glass; its pointer's fill is cleared with it
+        setGlass(menu.box, inkMode());
         menu.open(BoxPointer.PopupAnimation.FULL);
     };
     const right = new Clutter.ClickGesture({required_button: Clutter.BUTTON_SECONDARY, recognize_on_press: true});

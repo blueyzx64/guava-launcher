@@ -51,12 +51,12 @@ function emptyHead(island, line) {
 
 /** A round transport button: 44 px soft, or 52 px white. */
 function ib(glyph, label, onClick, big = false) {
-    return iconButton({glyph, variant: big ? 'solid' : 'soft', size: big ? 52 : 44, iconSize: big ? 20 : 18, color: big ? '#000000' : '#ffffff', label, onClick});
+    return iconButton({glyph, variant: big ? 'solid' : 'soft', size: big ? 52 : 44, iconSize: big ? 20 : 18, color: big ? '#000000' : '#f4f6f8', label, onClick});
 }
 
 function ibText(str, label, onClick) {
     const b = new St.Button({style_class: 'gl-btn gl-btn-soft', label: str, can_focus: true, accessible_name: label,
-        style: 'width: 44px; height: 44px; border-radius: 22px; font-size: 15px; color: #ffffff;'});
+        style: 'width: 44px; height: 44px; border-radius: 22px; font-size: 13pt; color: #ffffff;'});
     b.connect('clicked', onClick);
     return pressable(b);
 }
@@ -278,7 +278,7 @@ function quickSettingsCard({island, sz, services}) {
         const inner = vbox('spacing: 4px;');
         inner.x_align = CENTER;
         inner.y_align = CENTER;
-        inner.add_child(icon(t.icon, {size: 22, color: '#ffffff', x_align: CENTER}));
+        inner.add_child(icon(t.icon, {size: 22, color: '#f4f6f8', x_align: CENTER}));
         inner.add_child(text(t.name, {size: 12, weight: 500, extra: 'text-align: center;'}));
         b.set_child(inner);
         b.connect('clicked', () => t.set(b.checked));
@@ -315,9 +315,9 @@ function inboxCard({island, sz, services}) {
     right.add_child(dnd);
     right.add_child(clear);
     page.add_child(cardHead(island, 'Notifications', {right}));
-    const sync = () => dnd.set_style(`height: 32px; padding: 0 14px; border-radius: 16px; font-size: 13px; font-weight: 600; color: #ffffff; background-color: ${inbox.dnd() ? '#0a84ff' : 'rgba(255,255,255,0.12)'};`);
+    const sync = () => dnd.set_style(`height: 32px; padding: 0 14px; border-radius: 16px; font-size: 10.5pt; font-weight: 600; color: #ffffff; background-color: ${inbox.dnd() ? '#0a84ff' : 'rgba(255,255,255,0.12)'};`);
     sync();
-    clear.set_style('height: 32px; padding: 0 14px; border-radius: 16px; font-size: 13px; font-weight: 600; color: #ffffff; background-color: rgba(255,255,255,0.12);');
+    clear.set_style('height: 32px; padding: 0 14px; border-radius: 16px; font-size: 10.5pt; font-weight: 600; color: #ffffff; background-color: rgba(255,255,255,0.12);');
     const list = inbox.list().slice(0, 6);
     if (!list.length) {
         const empty = text('No notifications', {size: 12, color: 'rgba(235,235,245,0.6)', extra: 'text-align: center;'});

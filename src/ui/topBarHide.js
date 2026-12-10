@@ -21,7 +21,8 @@ const HIDE = Object.freeze({showMs: 160, hideMs: 180, lingerMs: 500, edge: 3, po
  * while the island shows something (an event, a panel, a card): `islandOut` says so.
  */
 export class TopBarHide {
-    /** @param {{disposer, settings, onAway: (away: boolean) => void}} o onAway: the island rests out of sight (true) or shows (false) */
+    /** @param {{disposer, settings, onAway: (away: boolean, over: boolean) => void}} o onAway: the island rests out of sight (away), or the bar
+     * was called back over a window and the island with it (over) */
     constructor({disposer, settings, onAway, follower = () => null, holds = () => false}) {
         this._d = disposer;
         this._holds = holds;
@@ -105,12 +106,12 @@ export class TopBarHide {
         if (covered !== this._covered) {
             this._covered = covered;
             // Over a window that may cover the monitor the compositor must keep drawing the stage (Hide Top Bar)
-            this._setUnredirect(covered);
+            if (!covered) this._setUnredirect(false);
             this._watchPointer(covered);
             if (!covered) this._hover = false;
         }
         // The island rests out of sight with the bar; the pointer on the bar brings both
-        this._onAway(covered && !this._hover && !this._menus);
+        this._onAway(covered && !this._hover && !this._menus, covered && (this._hover || this._menus > 0));
         this._show(!covered || this._hover || this._menus > 0 || this._islandOut);
     }
 
@@ -151,9 +152,11 @@ export class TopBarHide {
         const box = Main.layoutManager.panelBox;
         box.remove_transition('translation-y');
         const ms = St.Settings.get().enable_animations ? (on ? HIDE.showMs : HIDE.hideMs) : 0;
-        if (on) box.show();
+        // A fullscreen window is drawn straight to the screen (unredirected) while nothing is over it: the compositor draws the
+        // stage only while the bar shows or slides
+        if (on) { this._setUnredirect(this._covered); box.show(); }
         box.ease({translation_y: on ? 0 : -box.height, duration: ms, mode: on ? Clutter.AnimationMode.EASE_OUT_CUBIC : Clutter.AnimationMode.EASE_IN_CUBIC,
-            onComplete: () => { if (!this._shown) box.hide(); }});
+            onComplete: () => { if (!this._shown) { box.hide(); this._setUnredirect(false); } }});
     }
 
     /** A rebuilt island takes the bar's offset at once. */

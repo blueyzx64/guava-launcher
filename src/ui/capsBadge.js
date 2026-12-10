@@ -6,6 +6,8 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {getIBusManager} from 'resource:///org/gnome/shell/misc/ibusManager.js';
 
+import {ink, inkMode} from '../model/ink.js';
+import {setGlass} from './glass/glassView.js';
 import {icon} from './icon.js';
 
 const B = Object.freeze({caretGap: 3, pointer: {x: 14, y: 20}, margin: 4, inMs: 160, outMs: 260, showMs: 1400, idleMs: 2500, offMs: 700, fadeMs: 160});
@@ -37,8 +39,8 @@ export class CapsBadge {
         this._keymap = seat.get_keymap?.() ?? null;
         // the circle's two glyphs (ui/pillBubbles.js), stacked: one fades into the other
         const glyphs = new St.Widget({layout_manager: new Clutter.BinLayout(), width: 16, height: 16}); // the glyphs fill it
-        this._white = icon('caps', {size: 14, color: '#ffffff', stroke: 2, fill: true});
-        this._green = icon('caps', {size: 14, color: '#30d158', stroke: 2, fill: true});
+        this._white = icon('caps', {size: 14, color: '#ffffff', fill: true});
+        this._green = icon('caps', {size: 14, color: '#30d158', fill: true});
         glyphs.add_child(this._white);
         glyphs.add_child(this._green);
         this._badge = new St.Bin({style_class: 'gl-caps-badge', reactive: false, visible: false, opacity: 0, child: glyphs});
@@ -101,6 +103,8 @@ export class CapsBadge {
     /** Shown for `ms`, then it fades. */
     _show(ms) {
         const b = this._badge;
+        setGlass(b, inkMode());
+        this._white.set_style(`color: ${inkMode() ? ink('#f4f6f8') : '#ffffff'};`);
         this._place();
         b.remove_all_transitions();
         if (!b.visible) { b.visible = true; b.set_pivot_point(0.5, 0.5); b.set_scale(0.86, 0.86); b.opacity = 0; }

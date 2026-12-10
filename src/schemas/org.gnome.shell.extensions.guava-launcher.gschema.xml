@@ -42,9 +42,13 @@
       <default>[]</default>
       <summary>GNOME settings Guava set for the user and gives back when it stops (schema:key)</summary>
     </key>
+    <key name="pointer-to-new-window" type="b">
+      <default>true</default>
+      <summary>The pointer glides to the middle of a window as it opens</summary>
+    </key>
     <key name="throw-to-tile" type="b">
       <default>true</default>
-      <summary>A window thrown sideways takes that half of the screen (experimental)</summary>
+      <summary>A window thrown sideways takes that half of the screen</summary>
     </key>
     <key name="new-window-size" type="s">
       <choices><choice value="square"/><choice value="fill"/><choice value="app"/></choices>
@@ -97,6 +101,22 @@
       <choices><choice value="right"/><choice value="left"/></choices>
       <default>'right'</default>
       <summary>Which end of the top bar the window controls pill sits at; the windows' own buttons follow it</summary>
+    </key>
+    <key name="battery-countdown" type="b">
+      <default>true</default>
+      <summary>A countdown on the island for the last minute of battery</summary>
+    </key>
+    <key name="emoji-recent" type="as">
+      <default>[]</default>
+      <summary>Recently used emoji, newest first</summary>
+    </key>
+    <key name="liquid-glass" type="b">
+      <default>true</default>
+      <summary>Liquid glass on the island, the top bar, menus, dialogs and pop-ups</summary>
+    </key>
+    <key name="screen-ruler" type="b">
+      <default>false</default>
+      <summary>The screen ruler, in search and the top bar (experimental)</summary>
     </key>
     <key name="bar-tools" type="as">
       <default>['picker', 'ruler', 'ocr', 'clipboard', 'desktop', 'screenshot']</default>

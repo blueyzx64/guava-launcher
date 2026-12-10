@@ -1,9 +1,11 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {describe} from './model/clipHistory.js';
+import {setInk} from './model/ink.js';
 import {Disposer} from './lib/disposer.js';
 import {Activities} from './model/activities.js';
 import {ICON} from './model/icons.js';
@@ -18,6 +20,7 @@ import {DownloadsSource} from './ui/sources/downloads.js';
 import {MprisSource} from './ui/sources/mpris.js';
 import {NotificationSource} from './ui/sources/notifications.js';
 import {OsdSource} from './ui/sources/osd.js';
+import {BatteryCountdown} from './ui/sources/battery.js';
 import {PowerSource} from './ui/sources/power.js';
 import {CapsSource} from './ui/sources/caps.js';
 import {BluetoothSource, DndSource, InputSource, NetworkSource} from './ui/sources/status.js';
@@ -42,6 +45,7 @@ import {BarOverflow} from './ui/barOverflow.js';
 import {AppGridOff} from './ui/appGridOff.js';
 import {TopBarTools} from './ui/topBarTools.js';
 import {WindowControls} from './ui/windowControls.js';
+import {ShellGlass, otherGlass} from './ui/shellGlass.js';
 import {ShakeToFind} from './ui/shakeToFind.js';
 import {CalendarLend} from './ui/calendarCard.js';
 import {OverviewQuery} from './ui/overviewQuery.js';
@@ -52,6 +56,7 @@ import {WindowPhysics} from './ui/windowPhysics.js';
 import {DesktopFlight} from './ui/desktopFlight.js';
 import {Shortcuts} from './ui/shortcuts.js';
 import {ResizeMotion, WindowSpaces} from './ui/windowMotion.js';
+import {WindowEffects} from './ui/windowEffects.js';
 
 // How long a hidden island stays visible after a window has flowed into or out of it
 const ARRIVE_LINGER_MS = 700;
@@ -76,6 +81,7 @@ export class Controller {
             apps: new AppIndex(),
             system: new SystemSearch(),
             activities,
+            settings: this._settings,
             mpris: new MprisSource(src),
             timer: new TimerSource(src),
             downloads: new DownloadsSource(src),
@@ -103,8 +109,9 @@ export class Controller {
         const arrive = () => this._peeks?.arrive(GENIE.minimizeMs + ARRIVE_LINGER_MS);
         this._services.desktop = new DesktopSource({...src, pillRect: () => this._pillRect(), toIsland, arrive});
         new PublishSource(src);
-        // A tool started from a panel waits for the island to fold back, so the capture shows the resting island
-        const settled = fn => {
+        // A tool works on the desktop: started over the overview it closes it first (the tools hide while the overview shows).
+        // Started from a panel it waits for the island to fold back, so the capture shows the resting island.
+        const settled = fn => this._afterOverview(() => {
             if (this._toolWait) GLib.Source.remove(this._toolWait);
             this._toolWait = 0;
             if (!this._pill?.animating) { fn(); return; }
@@ -115,7 +122,7 @@ export class Controller {
                 fn();
                 return GLib.SOURCE_REMOVE;
             });
-        };
+        });
         d.add(() => { if (this._toolWait) GLib.Source.remove(this._toolWait); this._toolWait = 0; });
         const ruler = new Ruler({disposer: d, activities, onChange: changed, notify: t => this._services.toast(t)});
         const ocr = new Ocr({disposer: d, activities, onChange: changed, notify: t => this._services.toast(t),
@@ -124,12 +131,13 @@ export class Controller {
             notify: (t, hex) => (hex ? this._peeks?.feed.status({icon: 'color', tint: hex, cat: 'Color', text: t}) : this._services.toast(t))});
         this._services.tools = {
             ruler, ocr, color,
+            start: t => { panels().collapse(); settled(() => t.start()); },
             entries: [
-                {name: 'Screen ruler', iconName: ICON.ruler, words: ['ruler', 'measure'], run: () => { panels().collapse(); settled(() => ruler.start()); }},
-                {name: 'Text capture (OCR)', iconName: ICON.ocr, words: ['ocr', 'text', 'capture'], run: () => { panels().collapse(); settled(() => ocr.start()); }},
+                {name: 'Screen ruler', iconName: ICON.ruler, words: ['ruler', 'measure'], run: () => this._services.tools.start(ruler)},
+                {name: 'Text capture (OCR)', iconName: ICON.ocr, words: ['ocr', 'text', 'capture'], run: () => this._services.tools.start(ocr)},
                 {name: 'Paste as', iconName: ICON.pasteAs, words: ['paste', 'json'], run: () => panels().openPaste()},
                 {name: 'Clipboard', iconName: ICON.clipboard, words: ['clipboard', 'history', 'copied'], run: () => panels().openClipboard()},
-                {name: 'Color picker', iconName: ICON.color, words: ['color', 'colour', 'picker', 'eyedropper', 'hex'], run: () => { panels().collapse(); settled(() => color.start()); }},
+                {name: 'Color picker', iconName: ICON.color, words: ['color', 'colour', 'picker', 'eyedropper', 'hex'], run: () => this._services.tools.start(color)},
             ],
         };
 
@@ -142,7 +150,10 @@ export class Controller {
         new NotificationSource({disposer: d, feed, skip: n => recorder.takeSavedNotice(n), opening: app => this._services.opening(app)});
         new WorkspaceSource({disposer: d, feed});
         new OsdSource({disposer: d, feed: feedAt});
-        new PowerSource({disposer: d, feed});
+        let power = null;
+        this._services.battery = new BatteryCountdown({disposer: d, activities, onChange: changed, feed, settings: this._settings,
+            powerSaver: f => power.powerSaver(f)});
+        power = new PowerSource({disposer: d, feed, countdown: this._services.battery});
         new NetworkSource({disposer: d, feed});
         new BluetoothSource({disposer: d, feed});
         new InputSource({disposer: d, feed});
@@ -150,6 +161,10 @@ export class Controller {
         this._capsSource = new CapsSource({disposer: d, actor: global.stage, feed});
 
         // GNOME 51 also emits monitors-changed with an unchanged layout, and a rebuild drops an open panel
+        d.connect(this._settings, 'changed::liquid-glass', () => this._buildPill());
+        d.connect(St.Settings.get(), 'notify::high-contrast', () => this._buildPill());
+        d.connect(Main.extensionManager, 'extension-state-changed', () => { if (otherGlass() !== this._otherGlass) this._buildPill(); });
+        d.add(() => { this._shellGlass?.destroy(); this._shellGlass = null; });
         d.connect(Main.layoutManager, 'monitors-changed', () => { if (this._monitorKey() !== this._pillMonitor) this._buildPill(); });
 
         this._flight = new DesktopFlight({desktop: this._services.desktop, panels, pillRect: () => this._pillRect(), afterOverview: fn => this._afterOverview(fn),
@@ -184,7 +199,7 @@ export class Controller {
             'overview-shortcut': () => this._toggleOverview(),
             'desktop-shortcut': () => this._flight.toggle(),
             'paste-shortcut': () => this._afterOverview(() => this._panels?.openPaste()),
-            'ocr-shortcut': () => { const t = this._services.tools.ocr; if (t.running) t.stop(); else t.start(); },
+            'ocr-shortcut': () => { const t = this._services.tools.ocr; if (t.running) t.stop(); else settled(() => t.start()); },
         }});
 
         this._buildPill();
@@ -199,10 +214,11 @@ export class Controller {
         }});
         new OverviewWindows({disposer: d});
         new ResizeMotion({disposer: d});
+        new WindowEffects({disposer: d, settings: this._settings});
         this._windowSpaces = new WindowSpaces({disposer: d, settings: this._settings});
         this._barHide = new TopBarHide({disposer: d, settings: this._settings, follower: () => this._pill?.frame ?? null,
             holds: (x, y) => this._barOverflow.holds(x, y) || Boolean(Main.panel.menuManager?.activeMenu),
-            onAway: on => { this._barAway = on; this._peeks?.setBarAway(on); }});
+            onAway: (on, over) => { this._barAway = on; this._peeks?.setBarAway(on, over); }});
         this._barHide.islandOut = this._peeks?._visible ?? true;
         this._capsBadge = new CapsBadge({disposer: d, settings: this._settings});
         this._shake = new ShakeToFind({disposer: d, settings: this._settings});
@@ -292,7 +308,16 @@ export class Controller {
         this._peeks?.destroy();
         this._rest?.destroy();
         this._pill?.destroy();
-        this._pill = new PillSurface();
+        // High contrast wants solid surfaces
+        const on = this._settings.get_boolean('liquid-glass') && !St.Settings.get().high_contrast;
+        // One material in both system styles (nothing to rebuild when it changes): what is behind is what differs
+        const glass = on ? 'dark' : null;
+        setInk(glass);
+        // GNOME's own surfaces, unless a blur or glass extension draws them
+        this._shellGlass?.destroy();
+        this._otherGlass = otherGlass();
+        this._shellGlass = glass && !this._otherGlass ? new ShellGlass() : null;
+        this._pill = new PillSurface({glass});
         const desk = fn => () => this._afterOverview(fn);
         this._peeks = new PillEvents(this._pill, {dnd: this._dndSource?.on ?? false, services: this._services, onCard: () => this._syncCard(),
             onVisible: on => { if (this._barHide) this._barHide.islandOut = on; },

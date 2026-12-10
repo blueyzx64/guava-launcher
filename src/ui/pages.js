@@ -36,7 +36,7 @@ function remember(q) {
 function itemIcon(item) {
     if (item.gicon) return new St.Icon({gicon: item.gicon, icon_size: 28, y_align: CENTER});
     return new St.Bin({width: 28, height: 28, y_align: CENTER, style: 'border-radius: 8px; background-color: rgba(255, 255, 255, 0.14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);',
-        child: icon(item.iconName, {size: 16, color: '#ffffff', fill: true})});
+        child: icon(item.iconName, {size: 16, color: '#f4f6f8', fill: true})});
 }
 
 const esc = s => GLib.markup_escape_text(s, -1);
@@ -76,22 +76,22 @@ function searchAction(id, island, services) {
     case 'quick': return island.openCard('quickSettings');
     case 'overview': close(); return act.overview();
     case 'desktop': close(); return act.showDesktop();
-    case 'ruler': close(); return services.tools.ruler.start();
-    case 'ocr': close(); return services.tools.ocr.start();
+    case 'ruler': return services.tools.start(services.tools.ruler);
+    case 'ocr': return services.tools.start(services.tools.ocr);
     case 'paste': return island.openPaste();
     case 'clipboard': return island.openClipboard();
+    case 'emoji': return island.openEmoji();
     case 'screenshot': close(); return act.screenshot();
-    case 'color': close(); return services.tools.color.start();
+    case 'color': return services.tools.start(services.tools.color);
     default: throw new RangeError(id);
     }
 }
 
 // Words that also find an action
 const ACTION_WORDS = {ruler: ['measure'], ocr: ['ocr', 'text', 'capture', 'extract'], paste: ['json', 'format', 'transform'], clipboard: ['clipboard', 'history', 'copied', 'pinned'], screenshot: ['capture', 'screen'],
-    quick: ['settings', 'wifi', 'bluetooth'], downloads: ['notifications', 'inbox'], media: ['music', 'player'], desktop: ['desktop', 'windows']};
+    quick: ['settings', 'wifi', 'bluetooth'], emoji: ['emoji', 'smiley', 'emoticon'], downloads: ['notifications', 'inbox'], media: ['music', 'player'], desktop: ['desktop', 'windows']};
 const actionItems = (island, services) => SEARCH_ACTIONS.map(([id, label, glyph]) => ({id, kind: 'Action', name: label, iconName: glyph,
     words: [...label.toLowerCase().split(/[\s()]+/).filter(Boolean), ...(ACTION_WORDS[id] ?? [])], launch: () => searchAction(id, island, services)}));
-const SUGGESTED_ACTIONS = ['ruler', 'allApps', 'paste'];
 
 export function showInFiles(uri) {
     Gio.DBus.session.call('org.freedesktop.FileManager1', '/org/freedesktop/FileManager1', 'org.freedesktop.FileManager1', 'ShowItems',
@@ -143,7 +143,7 @@ export function buildSearchPage({island, sz, services, query, tooltip}) {
 
     const field = hbox('spacing: 10px; padding: 0 8px;');
     field.set_height(44);
-    field.add_child(icon(ICON.search, {size: 18, color: 'rgba(235,235,245,0.6)', stroke: 1.9, y_align: CENTER}));
+    field.add_child(icon(ICON.search, {size: 18, color: 'rgba(235,235,245,0.6)', y_align: CENTER}));
     const entry = new St.Entry({style_class: 'gl-search-entry', hint_text: 'Search apps, files and tools', can_focus: true, x_expand: true, y_align: CENTER,
         text: query, accessible_name: 'Search'});
     field.add_child(entry);
@@ -157,7 +157,10 @@ export function buildSearchPage({island, sz, services, query, tooltip}) {
     tools.y_align = CENTER;
     for (const [i, id] of SEARCH_SHORTCUTS.entries()) {
         const [, label, glyph] = SEARCH_ACTIONS.find(a => a[0] === id);
-        tools.add_child(enters(iconButton({glyph, size: 32, iconSize: 15, variant: 'chip', label, tooltip, onClick: () => searchAction(id, island, services)}), 'icon', i));
+        const button = iconButton({glyph, size: 32, iconSize: 15, variant: 'chip', label, tooltip, onClick: () => searchAction(id, island, services)});
+        // The ruler is experimental: it shows only while its setting is on
+        if (id === 'ruler') services.settings.bind('screen-ruler', button, 'visible', Gio.SettingsBindFlags.GET);
+        tools.add_child(enters(button, 'icon', i));
     }
     field.add_child(tools);
     // Ctrl+1..4 switch the mode (Apps, Files, Actions, Clipboard); the section title names the one in use
@@ -267,7 +270,7 @@ export function buildSearchPage({island, sz, services, query, tooltip}) {
         if (!animate) { akp.visible = false; return; }
         akp.ease({opacity: 0, scale_x: 0.94, scale_y: 0.94, translation_y: 6, duration: 100, mode: Clutter.AnimationMode.EASE_OUT_QUAD, onStopped: () => { akp.visible = false; }});
     };
-    const actions = actionItems(island, services);
+    const allActions = actionItems(island, services);
     const setMode = i => {
         closeAkp(false);
         if (SEARCH_MODES[i].id === 'clipboard') { island.openPaste(); return; }
@@ -312,6 +315,8 @@ export function buildSearchPage({island, sz, services, query, tooltip}) {
         closeAkp(false);
         rows.destroy_all_children();
         const id = SEARCH_MODES[mode]?.id;
+        const ruler = services.settings.get_boolean('screen-ruler');
+        const actions = ruler ? allActions : allActions.filter(a => a.id !== 'ruler');
         const got = sys.q === q ? sys : {Setting: [], File: []};
         askSystem(q);
         if (id === 'apps') {
@@ -328,7 +333,7 @@ export function buildSearchPage({island, sz, services, query, tooltip}) {
             const more = [...apps.slice(2, ROWS - Math.min(2, tools.length)), ...tools, ...got.Setting.slice(1), ...got.File.slice(1)];
             results = [...first, ...more].slice(0, ROWS);
         } else {
-            results = [...services.apps.search('', 2), ...SUGGESTED_ACTIONS.map(a => actions.find(x => x.id === a))];
+            results = [...services.apps.search('', 2), ...[ruler ? 'ruler' : 'ocr', 'allApps', 'paste'].map(a => actions.find(x => x.id === a))];
         }
         sect.text = sectionTitle(q, results.length, mode).toUpperCase();
         // Hover picks the row; a pointer resting while rows change under it does not
@@ -384,6 +389,8 @@ export function buildSearchPage({island, sz, services, query, tooltip}) {
     let chipsKey = recent.join('\n'), fresh = true;
     const refreshChips = () => { const k = recent.join('\n'); if (k !== chipsKey) { chipsKey = k; renderChips(); fresh = false; } };
     // Opening with the same query and nothing new does no work; a closed page is refreshed while hidden (hooks.refresh)
+    const rulerId = services.settings.connect('changed::screen-ruler', () => { fresh = false; });
+    page.connect('destroy', () => services.settings.disconnect(rulerId));
     page.hooks.reset = q => {
         refreshChips();
         if (mode !== -1) { mode = -1; fresh = false; }

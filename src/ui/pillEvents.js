@@ -71,7 +71,7 @@ export class PillEvents {
                 this._dismissCard(id, 0, false);
                 try { a?.run(); } catch (e) { console.warn(`guava-launcher: cue: ${e.message}`); }
             },
-        });
+        }, {glass: surface.glass});
         this._d.add(() => this._stack.destroy());
         this._badge = 0;
         this._bubbles = services ? new Bubbles(surface, { services, onCard }) : null;
@@ -137,6 +137,9 @@ export class PillEvents {
             copy: ev => this._fire({ type: 'copy', ...ev }),
             event: ev => this._fire(ev),
             dnd: on => this._run(s => s.setDnd(on)),
+            urgent: on => this._run(s => s.setUrgent(on)),
+            amend: (key, patch) => this._run(s => s.amend(key, patch)),
+            drop: key => this._run(s => s.drop(key, now())),
             // A drag over the cards (ui/cues.js); a drop on a cue's button runs it
             dragOver: (x, y) => this._stack.dragOver(x, y),
             dragEnd: drop => this._stack.dragEnd(drop),
@@ -205,7 +208,8 @@ export class PillEvents {
             snap.stack.length > 0 ||
             Boolean(this._panel) ||
             Boolean(this._bubbles?.cardOpen) ||
-            Boolean(snap.caps?.shown);
+            Boolean(snap.caps?.shown) ||
+            snap.urgent;
 
         const minimized = Boolean(snap.fullscreenMinimized) && !hasEvent;
         this._surface.setTucked(minimized);
@@ -214,7 +218,7 @@ export class PillEvents {
     }
 
     /** The top bar slid away over a window: the resting island goes with it; events still show, and bring the bar. */
-    setBarAway(on) { this._run(s => s.setAway(on)); }
+    setBarAway(on, over) { this._run(s => s.setAway(on, over)); }
 
     _fire(ev) {
         this._run(s => s.fire(ev, now()));
@@ -250,7 +254,7 @@ export class PillEvents {
 
         const lastPeek = fx.findLastIndex(f => f.type === 'peek');
         fx.forEach((f, i) => {
-            if (f.type === 'peek') this._peek(f.ev);
+            if (f.type === 'peek') this._peek(f.ev, f.inPlace);
             else if (f.type === 'rest' && lastPeek < i) this._rest();
         });
         const snap = this._state.snapshot();
@@ -278,11 +282,11 @@ export class PillEvents {
         this._surface.setBadge(n, delay);
     }
 
-    _peek(ev) {
+    _peek(ev, inPlace = false) {
         if (this._panel) return;
         this._views.show(ev);
         this._surface.setShape(peekSize(ev), 'peek');
-        if (ev.type === 'alert') {
+        if (ev.type === 'alert' && !inPlace) {
             if (this._nudgeId) GLib.Source.remove(this._nudgeId);
             this._nudgeId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PILL.alertNudge.delayMs, () => { this._nudgeId = 0; this._surface.nudge(); return GLib.SOURCE_REMOVE; });
         }

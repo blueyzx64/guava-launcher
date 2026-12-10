@@ -87,7 +87,7 @@ export const orbMelt = w => 1 - smooth(26, 64, w);
 
 export function orbLook(kind, data = {}) {
     const o = ORBS[kind];
-    if (kind === 'timer') return {kind, label: o.label, text: formatClock(data.remaining ?? 0), glyph: null, color: '#ffb35c'};
+    if (kind === 'timer' || kind === 'power') return {kind, label: o.label, text: kind === 'power' ? String(data.remaining ?? 0) : formatClock(data.remaining ?? 0), glyph: null, color: kind === 'power' ? '#ff6b5e' : '#ffb35c'};
     const colors = {media: '#ff6b5e', nav: '#30d158', downloads: '#5ab0ff', rec: '#ff453a', ruler: '#14b8c4', ocr: '#f472b6', desktop: '#f4f6f8'};
     return {kind, label: o.label, text: '', glyph: o.icon, color: colors[kind] ?? '#f4f6f8'};
 }

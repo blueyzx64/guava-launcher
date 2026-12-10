@@ -6,6 +6,7 @@ import St from 'gi://St';
 import {EASE} from '../model/ease.js';
 import {cardLabel, cardModel, cardTargets, foldSteps, moreText, moreY, releaseVelocity, stackExtent, swipeOpacity, swipeOutcome} from '../model/pillStack.js';
 import {PILL} from '../model/pillTokens.js';
+import {glassBox} from './glass/glassView.js';
 import {ShapeView} from './shapeView.js';
 import {icon} from './icon.js';
 import {OSD_ICON, darken} from './pillPeeks.js';
@@ -43,8 +44,9 @@ export class StackLayer {
      * @param {St.Widget} parent the surface's layer under the pill; its origin is the first card's top-left corner
      * @param {{onHover: (on:boolean) => void, onOpen: (id:number) => void, onDismiss: (id:number, dir:number) => void, onAct: (id:number) => void, onCue: (id:number, i:number) => void}} cb
      */
-    constructor(parent, cb) {
+    constructor(parent, cb, {glass = false} = {}) {
         this._cb = cb;
+        this._glass = glass;
         this._byId = new Map();
         this._ext = -1;
         this._more = '';
@@ -115,7 +117,7 @@ export class StackLayer {
         const k = Object.fromEntries(KEYS.map(n => [n, `${i}.${n}`]));
         const card = new St.Widget({style_class: 'gl-card', layout_manager: new Clutter.FixedLayout(), reactive: true, track_hover: true, width: w, height: h, opacity: 0, translation_y: PARK});
         card.set_pivot_point(0.5, 1); // the cards behind peek 12 px below the front one: scale grows up from the bottom edge
-        const glass = new ShapeView({width: w, height: h, radius: 22});
+        const glass = this._glass ? glassBox(w, h, 22) : new ShapeView({width: w, height: h, radius: 22});
         card.add_child(glass);
         const face = new St.Button({reactive: true, can_focus: true, width: w, height: h, style: 'padding: 0;'});
         const inner = new St.BoxLayout({style_class: 'gl-card-row', x_expand: true, y_expand: true, width: w, height: h});

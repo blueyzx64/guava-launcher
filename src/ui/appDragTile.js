@@ -28,6 +28,8 @@ function tile(w, zone, mon) {
         return;
     }
     placeFrame(w, zoneRect(zone, Main.layoutManager.getWorkAreaForMonitor(mon)));
+    // Full height is a tile to the app: GTK squares its corners as it does for GNOME's own tiles
+    w.set_maximize_flags(Meta.MaximizeFlags.VERTICAL);
 }
 
 /** Open `app` with its window in `zone`: a new window when it can make one, else its open window. */

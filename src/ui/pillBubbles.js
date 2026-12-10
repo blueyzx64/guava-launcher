@@ -55,7 +55,7 @@ export class Bubbles {
         const o = new St.Button({style_class: 'gl-orb', reactive: true, can_focus: true, width: SIZE, height: SIZE, opacity: 0, translation_y: PARK});
         o.set_pivot_point(0.5, 0.5);
         const body = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
-        o._glyph = icon('timer', {size: B.glyph, stroke: 2, fill: true});
+        o._glyph = icon('timer', {size: B.glyph, color: '#ffffff', fill: true});
         o._time = new St.Label({style_class: 'gl-orb-time', x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, visible: false});
         // A download's total size is unknown, so the ring shows a quarter that turns a step each time the file grows
         o._ring = new St.DrawingArea({width: 22, height: 22, visible: false, x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
@@ -64,6 +64,14 @@ export class Bubbles {
             const cr = a.get_context();
             const [w, h] = a.get_surface_size();
             const r = Math.min(w, h) / 2;
+            if (a._left !== null && a._left !== undefined) {
+                cr.setLineWidth(2);
+                cr.setSourceRGBA(0xff / 255, 0x45 / 255, 0x3a / 255, 1);
+                cr.arc(w / 2, h / 2, r - 1, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * a._left);
+                cr.stroke();
+                cr.$dispose();
+                return;
+            }
             cr.setSourceRGBA(1, 1, 1, 0.15);
             cr.arc(w / 2, h / 2, r, 0, 2 * Math.PI);
             cr.fill();
@@ -94,8 +102,8 @@ export class Bubbles {
     _makeCaps() {
         const c = new St.Widget({name: 'guava-pill-caps', width: SIZE, height: SIZE, reactive: false, opacity: 0, translation_y: PARK, layout_manager: new Clutter.BinLayout()});
         c.set_pivot_point(0.5, 0.5);
-        c._white = icon('caps', {size: PILL.caps.glyph, color: '#ffffff', stroke: 2, fill: true});
-        c._green = icon('caps', {size: PILL.caps.glyph, color: '#30d158', stroke: 2, fill: true});
+        c._white = icon('caps', {size: PILL.caps.glyph, color: '#ffffff', fill: true});
+        c._green = icon('caps', {size: PILL.caps.glyph, color: '#30d158', fill: true});
         c.add_child(c._white);
         c.add_child(c._green);
         c._last = {};
@@ -107,7 +115,7 @@ export class Bubbles {
         const c = new St.Button({name: 'guava-pill-desktop', style_class: 'gl-orb', reactive: true, can_focus: true, width: SIZE, height: SIZE,
             opacity: 0, translation_y: PARK, accessible_name: 'Hidden windows'});
         c.set_pivot_point(0.5, 0.5);
-        c.set_child(icon('desktop', {size: B.glyph, color: '#f4f6f8', stroke: 2, x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER}));
+        c.set_child(icon('desktop', {size: B.glyph, color: '#ffffff', x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER}));
         c._last = {};
         c._clickId = c.connect('clicked', () => this.openCard('d'));
         this._s.content.add_child(c);
@@ -150,7 +158,7 @@ export class Bubbles {
     _dress(orb, kind, more) {
         const data = kind ? this._act.data(kind) : null;
         const got = kind === 'downloads' ? (data?.downloads ?? []).reduce((n, d) => n + (d.size ?? 0), 0) : '';
-        const key = kind ? `${kind}|${more}|${kind === 'timer' ? data?.remaining : ''}|${got}` : '';
+        const key = kind ? `${kind}|${more}|${kind === 'timer' || kind === 'power' ? data?.remaining : ''}|${got}` : '';
         if (orb._look === key) return;
         orb._look = key;
         orb._kind = kind;
@@ -159,22 +167,29 @@ export class Bubbles {
         const look = orbLook(kind, this._act.data(kind));
         const text = moreText(more);
         const glyphOn = look.glyph !== null && kind !== 'downloads' && kind !== 'rec';
-        if (glyphOn) { orb._glyph.setGlyph(look.glyph); orb._glyph.setColor(look.color); }
+        if (glyphOn) { orb._glyph.setGlyph(look.glyph); orb._glyph.setColor(look.color === '#f4f6f8' ? '#ffffff' : look.color); }
         if (orb._glyph.visible !== glyphOn) orb._glyph.visible = glyphOn;
         if (orb._time.visible !== !glyphOn) orb._time.visible = !glyphOn;
         if (!glyphOn && orb._time.text !== look.text) orb._time.text = look.text;
+        orb._time.set_style(glyphOn ? '' : `color: ${look.color};`);
         if (orb === this._orbs.r) this._setBadge(text);
         orb.accessible_name = more ? `${look.label}, and ${more} more` : look.label;
     }
 
     _face(orb, kind, got) {
-        const ring = kind === 'downloads', dot = kind === 'rec';
+        const ring = kind === 'downloads' || kind === 'power', dot = kind === 'rec';
+        // The countdown's ring drains around its time
+        const data = kind === 'power' ? this._act.data(kind) : null;
+        orb._ring._left = data ? data.remaining / Math.max(1, data.total) : null;
+        const size = data ? SIZE : 22;
+        if (orb._ring.width !== size) orb._ring.set_size(size, size);
+        if (ring) orb._ring.queue_repaint();
         if (orb._ring.visible !== ring) {
             orb._ring.visible = ring;
             orb._ring.remove_all_transitions();
             orb._ring.rotation_angle_z = 0;
             orb._got = got;
-        } else if (ring && got !== orb._got) {
+        } else if (kind === 'downloads' && got !== orb._got) {
             orb._got = got;
             orb._turn = (orb._turn ?? 0) + 90;
             orb._ring.ease({rotation_angle_z: orb._turn, duration: 400, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
@@ -273,6 +288,7 @@ export class Bubbles {
     openCard(side) {
         const kind = this._slots[side];
         if (!kind || !this._show || this._state !== 'closed') return;
+        if (kind === 'power') { this._services.battery.reopen(); return; }
         if (Main.overview.visible && orbAction(kind) !== 'stop') { Main.overview.hide(); return; }
         if (orbAction(kind) === 'stop') { this._services.tools[kind]?.stop(); return; }
         const sp = this._s.springs, v = sp.values;

@@ -33,6 +33,7 @@ export class PillState {
         this._sticky = false;
         this._stickyHidden = false;
         this._overview = false;
+        this._urgent = false; // something that must stay in sight (the battery countdown)
         this._away = false; // the top bar slid away over a window: the resting pill goes with it, peeks still show
         this._dnd = false;
         this._caps = { on: false, shown: false };
@@ -176,7 +177,8 @@ export class PillState {
      * The top bar is away (a window touches it): the pill stays pinned as an outline when sticky, else rests out of sight; every
      * event still peeks and stacks.
      */
-    setAway(on) {
+    setAway(on, over = false) {
+        this._barOver = over; // the hidden bar was called back over what covers it: the island comes with it, fullscreen or not
         if (on && !this._away) this._stickyHidden = false;
         this._away = on;
         return this._take();
@@ -220,6 +222,26 @@ export class PillState {
     }
 
     setDnd(on) { this._dnd = on; return this._take(); }
+
+    /** While on, the island and its circles show over fullscreen apps and with the bar away. */
+    setUrgent(on) { this._urgent = on; return this._take(); }
+
+    /** A keyed alert changes where it is (peeking or waiting). */
+    amend(key, patch) {
+        if (this._pill?.ev.key === key) {
+            this._pill.ev = { ...this._pill.ev, ...patch };
+            this._fx.push({ type: 'peek', ev: this._pill.ev, inPlace: true });
+        }
+        this._queue = this._queue.map(e => (e.key === key ? { ...e, ...patch } : e));
+        return this._take();
+    }
+
+    /** A keyed alert is over. */
+    drop(key, now) {
+        this._queue = this._queue.filter(e => e.key !== key);
+        if (this._pill?.ev.key === key) this._endPeek(now);
+        return this._take();
+    }
 
     setCaps(on, now) {
         if (on === this._caps.on) return this._take();
@@ -295,10 +317,11 @@ export class PillState {
             visible: hovered || i < S.shown,
         }));
         // Covered: a fullscreen app, or a window under the top bar (it went away); the pinned island rests there as an outline
-        const outlined = (this._fullscreen || this._away) && this._stickyShown() && !this._pill && !this._stack.length && !this._cardOpen &&
-            !this._overview && !this._arriving;
-        const hidden = (this._fullscreen && !this._stickyShown()) || this._cardOpen || outlined;
-        const away = this._away && !this._pill && !this._stack.length && !this._cardOpen && !this._arriving && !this._stickyShown();
+        const covering = this._fullscreen && !this._barOver;
+        const outlined = (covering || this._away) && this._stickyShown() && !this._pill && !this._stack.length && !this._cardOpen &&
+            !this._overview && !this._arriving && !this._urgent;
+        const hidden = (covering && !this._stickyShown() && !this._urgent) || this._cardOpen || outlined;
+        const away = this._away && !this._pill && !this._stack.length && !this._cardOpen && !this._arriving && !this._stickyShown() && !this._urgent;
         return {
             pill: this._pill ? { mode: 'peek', ev: this._pill.ev } : { mode: 'rest', ev: null },
             stack,
@@ -312,11 +335,12 @@ export class PillState {
             bubbles: !this._pill && (!hidden || this._overview || outlined) && !away,
             cardOpen: this._cardOpen,
             fullscreen: this._fullscreen,
-            fullscreenMinimized: this._fullscreen && this._stickyHidden && !this._pill && !this._stack.length && !this._cardOpen,
+            fullscreenMinimized: this._fullscreen && this._stickyHidden && !this._pill && !this._stack.length && !this._cardOpen && !this._urgent,
+            urgent: this._urgent,
             fullscreenDismissed: this._fullscreen && this._stickyHidden,
             // Gone over a fullscreen primary monitor unless something peeks, and at rest while the top bar is away. A panel, card or
             // the overview's field opened over a fullscreen app shows in full (otherwise it would be drawn invisible with its grab live)
-            visible: (!this._fullscreen || this._stickyShown() || Boolean(this._pill) || this._stack.length > 0 || this._cardOpen || this._overview || this._arriving) && !away,
+            visible: (!covering || this._stickyShown() || Boolean(this._pill) || this._stack.length > 0 || this._cardOpen || this._overview || this._arriving || this._urgent) && !away,
             outline: outlined,
             arriving: Boolean(this._arriving),
             overview: Boolean(this._overview),
@@ -374,13 +398,14 @@ export class PillState {
     _show(ev, now, inPlace) {
         this._pill = { ev };
         // A screenshot keeps its own time, with its buttons or not
-        const dur = ev.type !== 'shot' && ev.actions?.length && ev.ms ? Math.max(PILL.peekMs[ev.type], ev.ms) : PILL.peekMs[ev.type];
+        const dur = ev.holdMs ?? (ev.type !== 'shot' && ev.actions?.length && ev.ms ? Math.max(PILL.peekMs[ev.type], ev.ms) : PILL.peekMs[ev.type]);
         if (this._peekRem !== undefined) { this._peekRem = dur ?? 0; this._timers.delete('peek'); } else if (dur) this._timers.set('peek', now + dur * this._slow);
         else this._timers.delete('peek');
         this._fx.push({ type: 'peek', ev, inPlace });
     }
 
     _push(ev, now) {
+        if (ev.key) return; // a keyed alert is never stacked: its activity stays beside the island
         const twin = this._stack.find(c => isTwin(c.ev, ev));
         if (twin) {
             twin.ev = ev;

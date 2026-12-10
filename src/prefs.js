@@ -8,10 +8,10 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 // The keys the page offers; Reset all puts these back (internal keys, such as what Guava lent from GNOME, are left alone)
 const KEYS = ['search-shortcut', 'overview-shortcut', 'paste-shortcut', 'desktop-shortcut', 'ocr-shortcut', 'super-opens-search',
     'drag-to-tile', 'uninstall-command', 'new-window-size', 'attention-brings-window', 'island-motion', 'throw-to-tile',
-    'maximized-workspace', 'window-controls', 'window-controls-side', 'top-bar-autohide', 'bar-overflow',
-    'bar-tools', 'shake-to-find', 'caps-badge'];
+    'pointer-to-new-window', 'maximized-workspace', 'window-controls', 'window-controls-side', 'top-bar-autohide', 'bar-overflow',
+    'bar-tools', 'battery-countdown', 'liquid-glass', 'screen-ruler', 'shake-to-find', 'caps-badge'];
 
-const TOOLS = [['picker', 'Colour picker', 'color-select-symbolic'], ['ruler', 'Screen ruler', 'guava-ruler-symbolic'],
+const TOOLS = [['picker', 'Colour picker', 'color-select-symbolic'], ['ruler', 'Screen ruler (experimental)', 'guava-ruler-symbolic'],
     ['ocr', 'Text capture', 'guava-text-capture-symbolic'], ['clipboard', 'Clipboard', 'edit-paste-symbolic'],
     ['desktop', 'Show desktop', 'user-desktop-symbolic'], ['screenshot', 'Screenshot', 'camera-photo-symbolic']];
 
@@ -143,7 +143,8 @@ export default class GuavaPreferences extends ExtensionPreferences {
         const motion = this._group(page, 'Motion');
         this._choice(motion, 'island-motion', 'Show desktop', 'Minimised windows always go into the island and come back out by the magic lamp',
             [['lamp', 'Magic lamp'], ['flight', 'Fly into the hidden-windows card']]);
-        this._toggle(motion, 'throw-to-tile', 'Throw to tile (experimental)', 'Throw a window left or right and it snaps to that half of the screen');
+        this._toggle(motion, 'pointer-to-new-window', 'Pointer follows new windows', 'As a window opens, the pointer glides to its middle');
+        this._toggle(motion, 'throw-to-tile', 'Throw to tile', 'Throw a window left or right and it snaps to that half of the screen');
         this._toggle(motion, 'maximized-workspace', 'Maximised windows get their own workspace', 'Fullscreen windows always do');
 
         const ctl = this._group(page, 'Window controls', 'Close, minimise and maximise for the focused window, in the top bar');
@@ -166,6 +167,7 @@ export default class GuavaPreferences extends ExtensionPreferences {
         for (const [key, title, iconName] of TOOLS) {
             const row = new Adw.SwitchRow({title});
             row.add_prefix(new Gtk.Image({icon_name: iconName}));
+            if (key === 'ruler') s.bind('screen-ruler', row, 'sensitive', Gio.SettingsBindFlags.GET);
             const sync = () => { const on = s.get_strv('bar-tools').includes(key); if (row.active !== on) row.active = on; };
             sync();
             row.connect('notify::active', () => {
@@ -188,6 +190,14 @@ export default class GuavaPreferences extends ExtensionPreferences {
         this._toggle(g, 'caps-badge', 'Caps Lock at the text cursor',
             'Green for a moment when you start typing or enter a text field, white as it turns off; the island always shows Caps Lock',
             'input-keyboard-symbolic');
+        this._toggle(g, 'battery-countdown', 'Battery countdown', 'A warning with a sound for the last minute of battery, then a timer on the island',
+            'battery-caution-symbolic');
+        const others = new Gio.Settings({schema_id: 'org.gnome.shell'}).get_strv('enabled-extensions').some(u => /blur-my-shell|liquid-glass/.test(u));
+        this._toggle(g, 'liquid-glass', 'Liquid glass', others
+            ? 'Another blur or glass extension is on: Guava keeps its glass to the island and leaves the rest to it'
+            : 'The island, top bar, menus, dialogs and pop-ups show what is behind them; solid with high contrast', 'weather-fog-symbolic');
+        this._toggle(g, 'screen-ruler', 'Screen ruler (experimental)', 'Measure what is on screen, from search or the top bar',
+            'guava-ruler-symbolic');
         return page;
     }
 

@@ -84,12 +84,14 @@ export class ClipboardService {
             this._clip.set_content(St.ClipboardType.CLIPBOARD, 'x-special/gnome-copied-files', new GLib.Bytes(new TextEncoder().encode(`copy\n${e.uris.join('\n')}`)));
             return;
         }
-        try {
-            const [, data] = GLib.file_get_contents(e.path);
-            this._clip.set_content(St.ClipboardType.CLIPBOARD, e.mime ?? 'image/png', new GLib.Bytes(data));
-        } catch (err) {
-            console.warn(`guava-launcher: clipboard picture ${e.path}: ${err.message}`);
-        }
+        // Read off the main loop: a large picture would hold up a frame
+        Gio.File.new_for_path(e.path).load_bytes_async(null, (f, res) => {
+            try {
+                this._clip.set_content(St.ClipboardType.CLIPBOARD, e.mime ?? 'image/png', f.load_bytes_finish(res)[0]);
+            } catch (err) {
+                console.warn(`guava-launcher: clipboard picture ${e.path}: ${err.message}`);
+            }
+        });
     }
 
     _set(list, dropped = []) {

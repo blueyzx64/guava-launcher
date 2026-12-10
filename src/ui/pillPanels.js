@@ -14,12 +14,17 @@ import {CARD_FOR, cardPage} from './activityPages.js';
 import {buildAppsPage, buildSearchPage} from './pages.js';
 import {buildImagePick, loadPick} from './imagePick.js';
 import {buildClipCard} from './clipCard.js';
+import {buildEmojiCard} from './emojiCard.js';
 import {buildPastePage} from './pasteCard.js';
 import {pictureOf} from './picture.js';
 import {Tooltip, onSuperTap} from './widgets.js';
 
-const CARDS = [...Object.values(CARD_FOR), 'paste', 'clipboard'];
+const CARDS = [...Object.values(CARD_FOR), 'paste', 'clipboard', 'emoji'];
 // Cards prepared ahead; activity cards only while their activity runs
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const outQuint = x => 1 - (1 - x) ** 5;
+const outBack = x => 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2;
+
 const PREDICT = ['quickSettings', 'paste', 'inbox', ...Object.values(CARD_FOR)];
 const ALWAYS = new Set(['quickSettings', 'paste', 'inbox']);
 const SAMPLE = '{"guava": [1, 2], "ripe": true}'; // Paste as sample: JSON shows the most rows
@@ -140,7 +145,7 @@ export class PillPanels {
 
     _warm() {
         // The calendar too: its first opening restyles GNOME's calendar
-        const todo = ['search', 'apps', 'clipboard', ...(this._services.calendar ? ['calendarCard'] : [])];
+        const todo = ['search', 'apps', 'clipboard', 'emoji', ...(this._services.calendar ? ['calendarCard'] : [])];
         this._warmId = GLib.idle_add(GLib.PRIORITY_LOW, () => {
             const state = todo.shift();
             const opts = state === 'clipboard' ? {entries: this._services.clip.history.length} : state === 'calendarCard' ? this._cardOpts(state) : {};
@@ -215,10 +220,11 @@ export class PillPanels {
     _cached(state, sz, reuse) {
         const svc = this._services;
         let page = this._cache.get(state);
-        if (page && state !== 'clipboard' && state !== 'calendarCard' && page.appsVersion !== svc.apps.version) { this._cache.delete(state); page.destroy(); page = null; }
+        if (page && state !== 'clipboard' && state !== 'calendarCard' && state !== 'emoji' && page.appsVersion !== svc.apps.version) { this._cache.delete(state); page.destroy(); page = null; }
         if (!page) {
             const args = {island: this, sz, services: svc, tooltip: this.tooltip};
             const body = state === 'search' ? buildSearchPage({...args, query: ''}) : state === 'clipboard' ? buildClipCard(args)
+                : state === 'emoji' ? buildEmojiCard(args)
                 : state === 'calendarCard' ? cardPage(state, args) : buildAppsPage(args);
             page = this._holder(body, sz);
             page.appsVersion = svc.apps.version;
@@ -260,6 +266,7 @@ export class PillPanels {
         case 'apps': return this._cached('apps', sz, null);
         case 'paste': return this._mount(this._holder(buildPastePage({...args, text: opts.text}), sz));
         case 'clipboard': return this._cached('clipboard', sz, p => p.hooks.refresh?.());
+        case 'emoji': return this._cached('emoji', sz, p => p.hooks.refresh());
         // Kept: GNOME's calendar moves into it once (moving it restyles the whole calendar)
         case 'calendarCard': return this._cached('calendarCard', sz, p => { p.body?.set_size(sz.w, sz.h); p.hooks.refresh?.(); });
         case 'imagePick': return this._mount(this._holder(buildImagePick({...args, pick: opts.pick,
@@ -381,8 +388,7 @@ export class PillPanels {
     }
 
     _stagger(page, base, slow) {
-        const OUT = Clutter.AnimationMode.EASE_OUT_QUINT, BACK = Clutter.AnimationMode.EASE_OUT_BACK;
-        const ms = x => Math.round(x * slow);
+        const ms = x => x * slow;
         // All apps' grid is found once (and again when a tile has gone); the other pages are walked each time
         let list = page.cacheKey === 'apps' ? page.enters : null;
         if (!list) {
@@ -391,33 +397,37 @@ export class PillPanels {
             find(page);
             if (page.cacheKey === 'apps') page.enters = list;
         }
+        // One timeline moves every row: two transitions per row cost the opening's first frame up to 8 ms to set up
+        page.entering?.stop();
+        page.entering = null;
+        const rows = [];
         for (const a of list) {
             const e = a._in;
             if (!a.get_parent()) { page.enters = null; continue; }
-            {
-                if (e.kind === 'row' && e.i >= STAGGER_MAX) {
-                    // Tiles below the fold are not animated
-                    if (a.opacity !== 255 || a.translation_y !== 0) { a.remove_transition('opacity'); a.remove_transition('translation-y'); a.opacity = 255; a.translation_y = 0; }
-                    continue;
-                }
-                a.remove_transition('opacity');
-                if (e.kind === 'row') {
-                    a.opacity = 0;
-                    a.translation_y = -4;
-                    const delay = base + ms(e.i * 18);
-                    a.ease({opacity: 255, duration: ms(220), delay, mode: OUT});
-                    a.ease({translation_y: 0, duration: ms(360), delay, mode: OUT});
-                } else if (e.kind === 'icon') {
-                    a.set_pivot_point(0.5, 0.5);
-                    a.opacity = 0;
-                    a.translation_y = -6;
-                    a.set_scale(0.8, 0.8);
-                    const delay = base + ms(e.i * 16);
-                    a.ease({opacity: 255, duration: ms(200), delay, mode: OUT});
-                    a.ease({translation_y: 0, scale_x: 1, scale_y: 1, duration: ms(420), delay, mode: BACK});
+            if (e.kind === 'row' && e.i >= STAGGER_MAX) { a.opacity = 255; a.translation_y = 0; continue; } // tiles below the fold stay still
+            if (e.kind === 'row') rows.push({a, icon: false, at: base + ms(e.i * 18), fade: ms(220), move: ms(360)});
+            else if (e.kind === 'icon') { a.set_pivot_point(0.5, 0.5); rows.push({a, icon: true, at: base + ms(e.i * 16), fade: ms(200), move: ms(420)}); }
+        }
+        const step = t => {
+            for (const r of rows) {
+                const f = clamp01((t - r.at) / r.fade), m = clamp01((t - r.at) / r.move);
+                r.a.opacity = Math.round(255 * outQuint(f));
+                if (r.icon) {
+                    const k = outBack(m);
+                    r.a.translation_y = -6 * (1 - k);
+                    r.a.set_scale(0.8 + 0.2 * k, 0.8 + 0.2 * k);
+                } else {
+                    r.a.translation_y = -4 * (1 - outQuint(m));
                 }
             }
-        }
+        };
+        const end = Math.max(0, ...rows.map(r => r.at + r.move));
+        if (!rows.length || !St.Settings.get().enable_animations || end <= 0) { step(Infinity); return; }
+        step(0);
+        const tl = page.entering = new Clutter.Timeline({actor: page, duration: Math.ceil(end)});
+        tl.connect('new-frame', () => step(tl.get_elapsed_time()));
+        tl.connect('stopped', () => { step(Infinity); if (page.entering === tl) page.entering = null; });
+        tl.start();
     }
 
     _retire(old) {
@@ -435,16 +445,18 @@ export class PillPanels {
 
     _close(animate = true) {
         if (!this.expanded) return;
-        this._release();
+        this._release(true);
         this._backTo = null;
         this.state = 'idle';
         const old = this._page;
         this._page = null;
         if (old) this._retire(old);
         this._syncScrim();
-        // Only the island's own focus goes: a tool started from it may hold the keys by now
-        const f = global.stage.get_key_focus();
-        if (f && this._s.frame.contains(f)) global.stage.set_key_focus(null);
+        // Only the island's own focus goes (a tool started from it may hold the keys by now), after the closing's first frame
+        this._afterPaint(() => {
+            const f = global.stage.get_key_focus();
+            if (!this.expanded && f && this._s.frame.contains(f)) global.stage.set_key_focus(null);
+        });
         if (!this._warmId) this._prepareCards();
         if (!animate) return;
         // The content leaves in 100 ms while the shape closes at once (a hold froze a panel that was still opening)
@@ -523,9 +535,13 @@ export class PillPanels {
         });
     }
 
-    _release() {
+    /** Gives the keys back; `later`, after the closing's first frame (handing the focus back costs that frame up to 6 ms). */
+    _release(later = false) {
         if (this._grabId) { GLib.Source.remove(this._grabId); this._grabId = 0; }
-        if (this._grab) { Main.popModal(this._grab); this._grab = null; }
+        if (this._grab) (this._oldGrabs ??= []).push(this._grab);
+        this._grab = null;
+        const pop = () => { for (const g of this._oldGrabs?.splice(0) ?? []) Main.popModal(g); };
+        if (later) this._afterPaint(pop); else pop();
         if (this._noUnredirect) { global.compositor.enable_unredirect(); this._noUnredirect = false; }
     }
 
@@ -579,6 +595,11 @@ export class PillPanels {
         if (this.state === 'idle') this._noteOrigin();
         this._noteUse('clipboard');
         this._go('clipboard', {entries: this._services.clip.history.length});
+    }
+
+    openEmoji() {
+        this._noteOrigin();
+        this._go('emoji');
     }
 
     reshape({w, h}, body = null) {

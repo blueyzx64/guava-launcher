@@ -1,9 +1,12 @@
+import {fontSize} from '../model/typeScale.js';
+import {ink, inkMode} from '../model/ink.js';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {ICON} from '../model/icons.js';
+import {setGlass} from './glass/glassView.js';
 import {icon} from './icon.js';
 
 // Colours and states live in stylesheet.css (.gl-*); only sizes are set inline, so every button behaves the same.
@@ -14,7 +17,7 @@ const PRESS = {control: 0.97, icon: 0.92, pill: 0.96};
 
 export function text(str, {size = 14, weight = 400, color = '#f4f6f8', ellipsize = false, mono = false, tabular = false, extra = ''} = {}) {
     const l = new St.Label({text: str, y_align: CENTER,
-        style: `font-size: ${size}px; font-weight: ${weight}; color: ${color};${mono ? ' font-family: monospace;' : ''}${tabular ? ' font-feature-settings: "tnum";' : ''} ${extra}`});
+        style: `font-size: ${fontSize(size)}; font-weight: ${weight}; color: ${ink(color)};${mono ? ' font-family: monospace;' : ''}${tabular ? ' font-feature-settings: "tnum";' : ''} ${extra}`});
     if (ellipsize) l.clutter_text.ellipsize = Pango.EllipsizeMode.END;
     return l;
 }
@@ -72,7 +75,7 @@ export function enters(actor, kind, i) {
 export function pillButton({label, h = 36, padX = 16, size = 14, color = '#f4f6f8', weight = 500, name, onClick}) {
     const b = new St.Button({style_class: 'gl-pill', label, can_focus: true, accessible_name: name ?? label,
         x_align: CENTER, y_align: CENTER, x_expand: false, y_expand: false,
-        style: `height: ${h}px; padding: 0 ${padX}px; border-radius: ${h / 2}px; font-size: ${size}px; font-weight: ${weight}; color: ${color};`});
+        style: `height: ${h}px; padding: 0 ${padX}px; border-radius: ${h / 2}px; font-size: ${fontSize(size)}; font-weight: ${weight}; color: ${ink(color)};`});
     if (onClick) b.connect('clicked', onClick);
     return pressable(b, PRESS.pill);
 }
@@ -170,6 +173,7 @@ export class Tooltip {
             if (!button.get_stage() || !button.hover) return GLib.SOURCE_REMOVE;
             const l = this._label;
             l.text = label;
+            setGlass(l, inkMode());
             const [x, y] = button.get_transformed_position();
             const [, w] = l.get_preferred_width(-1);
             const parent = l.get_parent();

@@ -13,6 +13,8 @@ import {crosshair, cursorShield} from '../imagePick.js';
 import {MODES, RulerState, edidWidthMm, measurementText, mmPerPx, windowsOnly} from '../../model/ruler.js';
 import {icon} from '../icon.js';
 import {escapeCancels, keepKeys} from '../../lib/keepKeys.js';
+import {inkMode} from '../../model/ink.js';
+import {setGlass} from '../glass/glassView.js';
 
 Gio._promisify(Shell.Screenshot.prototype, 'screenshot', 'screenshot_finish');
 
@@ -238,6 +240,7 @@ export class Ruler {
 
     _buildToolbar() {
         const bar = new St.BoxLayout({style_class: 'gl-ruler-toolbar', y: TOOLBAR_Y, reactive: true});
+        setGlass(bar, inkMode());
         // Centred on a whole pixel (an AlignConstraint can land on x.5 and blur the text and borders)
         bar.connect('notify::width', () => { bar.x = Math.round((this._monitor.width - bar.width) / 2); });
         this._modeButtons = new Map();

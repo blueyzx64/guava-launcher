@@ -57,7 +57,6 @@ import {DesktopFlight} from './ui/desktopFlight.js';
 import {Shortcuts} from './ui/shortcuts.js';
 import {ResizeMotion, WindowSpaces} from './ui/windowMotion.js';
 import {WindowEffects} from './ui/windowEffects.js';
-import {WindowGaps} from './ui/windowGaps.js';
 
 // How long a hidden island stays visible after a window has flowed into or out of it
 const ARRIVE_LINGER_MS = 700;
@@ -214,7 +213,6 @@ export class Controller {
         new OverviewWindows({disposer: d});
         new ResizeMotion({disposer: d});
         new WindowEffects({disposer: d, settings: this._settings});
-        new WindowGaps({disposer: d, settings: this._settings});
         this._windowSpaces = new WindowSpaces({disposer: d, settings: this._settings});
         this._barHide = new TopBarHide({disposer: d, settings: this._settings, follower: () => this._pill?.frame ?? null,
             holds: (x, y) => this._barOverflow.holds(x, y) || Boolean(Main.panel.menuManager?.activeMenu),

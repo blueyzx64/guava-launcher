@@ -48,12 +48,7 @@
     </key>
     <key name="sharp-windows" type="b">
       <default>true</default>
-      <summary>Windows have square corners (written to GTK's user stylesheet and taken out again when Guava stops)</summary>
-    </key>
-    <key name="window-gap" type="i">
-      <range min="0" max="32"/>
-      <default>8</default>
-      <summary>Space in pixels around maximised and tiled windows, and between two tiled halves (0: none)</summary>
+      <summary>Every window has square corners (written to GTK's user stylesheet and taken out again when Guava stops); off, only maximised and tiled windows do</summary>
     </key>
     <key name="throw-to-tile" type="b">
       <default>true</default>

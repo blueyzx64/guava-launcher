@@ -111,7 +111,7 @@ export class WindowControls {
         this._button = null;
         this._wm = new Gio.Settings({schema_id: 'org.gnome.desktop.wm.preferences'});
         disposer.connect(settings, 'changed::window-controls', () => { this._writeCss(); this._syncMenu(); this._sync(); });
-        disposer.connect(settings, 'changed::sharp-windows', () => this._writeCss());
+        disposer.connect(settings, 'changed::sharp-windows', () => { this._writeCss(); this._corners?.setToggleState(settings.get_boolean('sharp-windows')); });
         disposer.connect(settings, 'changed::window-controls-side', () => { this._build(); this._layout(); });
         // Both after the controller's own handlers, which set the ink
         disposer.connect(settings, 'changed::liquid-glass', () => this._sync());
@@ -163,6 +163,9 @@ export class WindowControls {
         const side = new PopupMenu.PopupMenuItem(this._side === 'left' ? 'Move controls to the right' : 'Move controls to the left');
         side.connect('activate', () => this._settings.set_string('window-controls-side', this._side === 'left' ? 'right' : 'left'));
         b.menu.addMenuItem(side);
+        this._corners = new PopupMenu.PopupSwitchMenuItem('Always square corners', this._settings.get_boolean('sharp-windows'));
+        this._corners.connect('toggled', (_i, on) => this._settings.set_boolean('sharp-windows', on));
+        b.menu.addMenuItem(this._corners);
         this._syncMenu();
         this._sync();
     }
@@ -172,6 +175,7 @@ export class WindowControls {
         this._lastId = 0;
         this._button?.destroy();
         this._button = null;
+        this._corners = null;
     }
 
     _syncMenu() {

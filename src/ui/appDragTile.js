@@ -6,7 +6,6 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {tileZone, zoneRect} from '../model/windowPlace.js';
-import {windowGap} from './windowGaps.js';
 import {claimNextWindow, maximizeNew, placeFrame} from './windowFocus.js';
 import {giveOwnSpace} from './windowMotion.js';
 
@@ -28,7 +27,9 @@ function tile(w, zone, mon) {
         if (maximizeNew(w)) giveOwnSpace(w);
         return;
     }
-    placeFrame(w, zoneRect(zone, Main.layoutManager.getWorkAreaForMonitor(mon), windowGap));
+    placeFrame(w, zoneRect(zone, Main.layoutManager.getWorkAreaForMonitor(mon)));
+    // Full height is a tile to the app: GTK squares its corners as it does for GNOME's own tiles
+    w.set_maximize_flags(Meta.MaximizeFlags.VERTICAL);
 }
 
 /** Open `app` with its window in `zone`: a new window when it can make one, else its open window. */
@@ -111,7 +112,7 @@ class TileDrag {
         if (zone === this._zone && mon === this._mon) return;
         this._zone = zone;
         this._mon = mon;
-        this._showPreview(zone ? zoneRect(zone, Main.layoutManager.getWorkAreaForMonitor(mon), windowGap) : null);
+        this._showPreview(zone ? zoneRect(zone, Main.layoutManager.getWorkAreaForMonitor(mon)) : null);
     }
 
     /** The outline grows in from just inside the zone, then glides between zones; it fades over the top bar. */

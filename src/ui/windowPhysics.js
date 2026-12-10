@@ -9,7 +9,6 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {springAt, springParams} from '../model/spring.js';
 import {throwSide, throwVelocity} from '../model/throw.js';
 import {zoneRect} from '../model/windowPlace.js';
-import {windowGap} from './windowGaps.js';
 
 const MOTION = Object.freeze({
     tileMs: 460, // a thrown window settles into its half: a critically damped spring of this period
@@ -84,11 +83,13 @@ export class WindowPhysics {
         const {w, actor} = drag;
         const area = w.get_work_area_current_monitor();
         if (!area || area.width < 200) return false;
-        const r = zoneRect(side, area, windowGap);
+        const r = zoneRect(side, area);
         const to = {x: r.x, y: r.y, w: r.width, h: r.height};
         const fr = w.get_frame_rect();
         let content = null;
         try { content = actor.paint_to_content(new Mtk.Rectangle({x: fr.x, y: fr.y, width: fr.width, height: fr.height})); } catch {}
+        // Full height is a tile to the app: GTK squares its corners as it does for GNOME's own tiles
+        w.set_maximize_flags(Meta.MaximizeFlags.VERTICAL);
         w.move_resize_frame(true, to.x, to.y, to.w, to.h);
         if (!content || !St.Settings.get().enable_animations) return true;
         this._land(w, actor, content, {x: fr.x, y: fr.y, w: fr.width, h: fr.height}, to, throwVelocity(drag.samples ?? []));

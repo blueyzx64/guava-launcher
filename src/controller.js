@@ -109,9 +109,9 @@ export class Controller {
         const arrive = () => this._peeks?.arrive(GENIE.minimizeMs + ARRIVE_LINGER_MS);
         this._services.desktop = new DesktopSource({...src, pillRect: () => this._pillRect(), toIsland, arrive});
         new PublishSource(src);
-        // A tool works on the desktop: started over the overview it closes it first (the tools hide while the overview shows).
-        // Started from a panel it waits for the island to fold back, so the capture shows the resting island.
-        const settled = fn => this._afterOverview(() => {
+        // A tool started from a panel waits for the island to fold back, so the capture shows the resting island. Over the overview
+        // it opens there, the overview stays.
+        const settled = fn => {
             if (this._toolWait) GLib.Source.remove(this._toolWait);
             this._toolWait = 0;
             if (!this._pill?.animating) { fn(); return; }
@@ -122,7 +122,7 @@ export class Controller {
                 fn();
                 return GLib.SOURCE_REMOVE;
             });
-        });
+        };
         d.add(() => { if (this._toolWait) GLib.Source.remove(this._toolWait); this._toolWait = 0; });
         const ruler = new Ruler({disposer: d, activities, onChange: changed, notify: t => this._services.toast(t)});
         const ocr = new Ocr({disposer: d, activities, onChange: changed, notify: t => this._services.toast(t),
@@ -176,7 +176,7 @@ export class Controller {
         const tool = t => () => { if (t.running) t.stop(); else settled(() => t.start()); };
         this._tools = new TopBarTools({disposer: d, settings: this._settings, desktopOn: () => Boolean(this._services.desktop?.active), run: {
             picker: tool(color), ruler: tool(ruler), ocr: tool(ocr),
-            clipboard: () => this._afterOverview(() => panels().openClipboard()),
+            clipboard: () => panels().openClipboard(),
             desktop: () => this._flight.toggle(),
             screenshot: () => Main.screenshotUI.open().catch(e => console.warn(`guava-launcher: screenshot: ${e.message}`)),
         }});
@@ -198,7 +198,7 @@ export class Controller {
             'search-shortcut': () => this._toggleSearch(),
             'overview-shortcut': () => this._toggleOverview(),
             'desktop-shortcut': () => this._flight.toggle(),
-            'paste-shortcut': () => this._afterOverview(() => this._panels?.openPaste()),
+            'paste-shortcut': () => this._panels?.openPaste(),
             'ocr-shortcut': () => { const t = this._services.tools.ocr; if (t.running) t.stop(); else settled(() => t.start()); },
         }});
 
@@ -318,15 +318,14 @@ export class Controller {
         this._otherGlass = otherGlass();
         this._shellGlass = glass && !this._otherGlass ? new ShellGlass() : null;
         this._pill = new PillSurface({glass});
-        const desk = fn => () => this._afterOverview(fn);
         this._peeks = new PillEvents(this._pill, {dnd: this._dndSource?.on ?? false, services: this._services, onCard: () => this._syncCard(),
             onVisible: on => { if (this._barHide) this._barHide.islandOut = on; },
-            onSearch: () => this._panels.openSearch(), onInbox: desk(() => this._panels.openCard('inbox')), onClipboard: desk(() => this._panels.openClipboard()),
-            onMedia: desk(() => this._panels.openCard('mediaCard', {fromPill: this._peeks?.bubbles?.compactArt ?? null}))});
+            onSearch: () => this._panels.openSearch(), onInbox: () => this._panels.openCard('inbox'), onClipboard: () => this._panels.openClipboard(),
+            onMedia: () => this._panels.openCard('mediaCard', {fromPill: this._peeks?.bubbles?.compactArt ?? null})});
         this._peeks.followsBar = true;
         if (this._barAway) this._peeks.setBarAway(true);
         this._barHide?.sync();
-        this._rest = new IslandRest(this._pill, {onTime: desk(() => this._panels.openCard('calendarCard'))});
+        this._rest = new IslandRest(this._pill, {onTime: () => this._panels.openCard('calendarCard')});
         this._panels = new PillPanels(this._pill, {events: this._peeks, services: this._services, settings: this._settings});
         if (Main.overview.visible && !Main.layoutManager._startingUp) this._panels.setOverview(true);
         this._syncCard();

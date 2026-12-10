@@ -55,11 +55,6 @@ export class Ocr {
         if (!this._grab) { this._teardown(); return; }
         this._overlay.grab_key_focus();
         this._keys = keepKeys(this._overlay, () => Boolean(this._grab));
-        this._overviewIds = [
-            Main.overview.connect('showing', () => this._setShown(false)),
-            Main.overview.connect('hidden', () => this._setShown(true)),
-        ];
-        this._setShown(!Main.overview.visible);
         this._activities.startTool('ocr');
         this._onChange();
     }
@@ -76,8 +71,6 @@ export class Ocr {
         this._token++;
         this._cancel?.cancel();
         this._cancel = null;
-        for (const id of this._overviewIds ?? []) Main.overview.disconnect(id);
-        this._overviewIds = null;
         this._keys?.remove();
         this._keys = null;
         this._popGrab();
@@ -92,19 +85,6 @@ export class Ocr {
         if (!this._grab) return;
         Main.popModal(this._grab);
         this._grab = null;
-    }
-
-    _setShown(on) {
-        if (!this._running) return;
-        if (on) {
-            this._grab ??= Main.pushModal(this._overlay, {actionMode: Shell.ActionMode.POPUP});
-            if (!this._grab) { this.stop(); return; }
-            this._overlay.show();
-            this._overlay.grab_key_focus();
-        } else {
-            this._popGrab();
-            this._overlay.hide();
-        }
     }
 
     _build() {
@@ -242,7 +222,7 @@ export class Ocr {
     }
 
     _reveal() {
-        if (!this._overlay || Main.overview.visible) return;
+        if (!this._overlay) return;
         this._overlay.show();
         this._overlay.grab_key_focus();
     }

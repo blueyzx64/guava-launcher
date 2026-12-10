@@ -44,7 +44,7 @@ function monitorWidthMm(index) {
 
 /**
  * Screen ruler. The screen is captured before the overlay appears and only the windows' pixels are read, so the edges belong to the
- * windows (model/ruler.js). The overlay hides while the overview is up.
+ * windows (model/ruler.js); over the overview the whole screen counts.
  */
 export class Ruler {
     /** @param {{disposer:object, activities:object, onChange:()=>void, notify:(msg:string)=>void}} o */
@@ -101,7 +101,8 @@ export class Ruler {
         const index = global.display.get_current_monitor();
         let pixbuf;
         try {
-            this._rects = this._windowRects(index);
+            const m = Main.layoutManager.monitors[index];
+            this._rects = Main.overview.visible ? [{x: 0, y: 0, w: m.width, h: m.height}] : this._windowRects(index);
             const stream = Gio.MemoryOutputStream.new_resizable();
             await new Shell.Screenshot().screenshot(false, stream);
             stream.close(null);
@@ -153,9 +154,7 @@ export class Ruler {
         run.add(() => this._popGrab());
         const keys = this._keys = keepKeys(this._overlay, () => Boolean(this._grab));
         run.add(() => keys.remove());
-        run.connect(Main.overview, 'showing', () => this._setShown(false));
-        run.connect(Main.overview, 'hidden', () => this._setShown(true));
-        this._setShown(!Main.overview.visible);
+        this._overlay.grab_key_focus();
         this._dropShield();
         this._hoverAtPointer();
     }
@@ -164,19 +163,6 @@ export class Ruler {
         if (!this._grab) return;
         Main.popModal(this._grab);
         this._grab = null;
-    }
-
-    _setShown(on) {
-        if (!this._running || !this._overlay) return;
-        if (on) {
-            this._grab ??= Main.pushModal(this._overlay, {actionMode: Shell.ActionMode.POPUP});
-            if (!this._grab) { this.stop(); return; }
-            this._overlay.show();
-            this._overlay.grab_key_focus();
-        } else {
-            this._popGrab();
-            this._overlay.hide();
-        }
     }
 
     _build(run) {

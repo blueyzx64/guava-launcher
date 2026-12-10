@@ -128,7 +128,7 @@
 .gl-peek-t1 { font-size: 10.5pt; font-weight: 600; color: #f4f6f8; }
 .gl-peek-t2 { font-size: 9.5pt; color: rgba(235, 235, 245, 0.6); }
 .gl-peek-icon { color: #f4f6f8; }
-.gl-peek-num { font-size: 9.5pt; font-weight: 600; color: rgba(235, 235, 245, 0.75); min-width: 26px; text-align: right; font-feature-settings: "tnum"; }
+.gl-peek-num { font-size: 9.5pt; font-weight: 600; color: rgba(235, 235, 245, 0.75); min-width: 32px; text-align: right; font-feature-settings: "tnum"; }
 .gl-peek-track { background-color: rgba(255, 255, 255, 0.22); border-radius: 2px; }
 .gl-peek-fill { background-color: #ffffff; border-radius: 2px; }
 .gl-peek-segs { spacing: 4px; }
@@ -253,6 +253,9 @@
    (a wide glow smears the letters) */
 .gl-glass StLabel { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
 .gl-glass StIcon { icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+/* the resting island's row is small text on thin glass: a shadow there reads as a halo */
+.gl-glass .gl-rest-time, .gl-glass .gl-field-text { text-shadow: none; }
+.gl-glass .gl-field-icon { icon-shadow: none; }
 /* dark ink on pale glass has no shadow: a pale one reads as a second, smeared letter */
 .gl-glass .gl-search-entry StLabel.hint-text, .gl-glass .gl-card-cat, .gl-glass .gl-card-when, .gl-glass .gl-card-body, .gl-glass .gl-more, .gl-glass .gl-peek-t2, .gl-glass .gl-peek-num, .gl-glass .gl-field-icon, .gl-glass .gl-field-text, .gl-glass .gl-recent, .gl-glass .gl-kbd, .gl-glass .guava-datemenu .message .message-body, .gl-glass .guava-datemenu .message .message-header, .gl-glass .gl-recent-clear, .gl-glass .gl-emoji-entry StLabel.hint-text { color: #ececf0; }
 /* GNOME's calendar and notification list, lent to the island */

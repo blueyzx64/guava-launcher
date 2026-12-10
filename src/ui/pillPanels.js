@@ -284,8 +284,6 @@ export class PillPanels {
     }
 
     _go(state, opts = {}) {
-        // Over the overview only the search and All apps open
-        if (this._inOverview && state !== 'search' && state !== 'apps') { this._flyFrom = null; return; } // a fly-in asked for meanwhile must not reach a later page
         const from = this.state;
         if (from === 'search' && state !== 'search') this._lastQuery = this._page?.hooks.entry?.get_text() ?? '';
         if (from === 'idle') this._lastQuery = '';

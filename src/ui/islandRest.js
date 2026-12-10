@@ -42,11 +42,11 @@ export class IslandRest {
             const op = Math.round(255 * near * near * Math.min(1, Math.max(0, v.vis)));
             const c = this._s.cx + v.dx + v.nx, cy = v.top + v.h / 2, sc = Math.round(k * 1000) / 1000;
             const tw = this.timeButton.width, fh = this._field.height;
-            // scaled about their own centres: the offsets from the island's centre scale with it
-            const tx = Math.round((c + (v.w / 2 - R.inset - tw / 2) * k - tw / 2) * 10) / 10;
+            // scaled about their own centres: the offsets from the island's centre scale with it. Whole pixels, so the text stays sharp
+            const tx = Math.round(c + (v.w / 2 - R.inset - tw / 2) * k - tw / 2);
             const fw = this._field.width;
-            const fx = Math.round((c - (v.w / 2 - R.fieldInset - fw / 2) * k - fw / 2) * 10) / 10;
-            const ty = op ? Math.round((cy - R.timeH / 2) * 10) / 10 : PARK, fy = op ? Math.round((cy - fh / 2) * 10) / 10 : PARK;
+            const fx = Math.round(c - (v.w / 2 - R.fieldInset - fw / 2) * k - fw / 2);
+            const ty = op ? Math.round(cy - R.timeH / 2) : PARK, fy = op ? Math.round(cy - fh / 2) : PARK;
             if (last.op !== op) {
                 last.op = op;
                 this.timeButton.opacity = op;

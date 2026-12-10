@@ -113,7 +113,6 @@ export class ColorPicker {
         run.add(() => { if (this._grab) Main.popModal(this._grab); this._grab = null; });
         const keys = this._keys = keepKeys(o, () => Boolean(this._grab));
         run.add(() => keys.remove());
-        run.connect(Main.overview, 'showing', () => this.stop());
         crosshair(o);
         o.grab_key_focus();
         const [x, y] = global.get_pointer();

@@ -1,8 +1,9 @@
-import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as Background from 'resource:///org/gnome/shell/ui/background.js';
 import * as IbusCandidatePopup from 'resource:///org/gnome/shell/ui/ibusCandidatePopup.js';
 import * as Keyboard from 'resource:///org/gnome/shell/ui/keyboard.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
@@ -47,15 +48,22 @@ export class ShellGlass {
     }
 
     /**
-     * The overview stands on the desktop's own wallpaper, blurred and dimmed, instead of GNOME's flat grey: a clone of the
-     * background group, so a live wallpaper keeps moving behind it. Its surfaces stay as GNOME draws them (no glass), except
-     * Dash to Dock's docks, which live on the desktop too.
+     * The overview stands on the desktop's own wallpaper, blurred and dimmed, instead of GNOME's flat grey: wallpapers of its own
+     * (a clone of the desktop's would be culled under a fullscreen window and show grey), so a live wallpaper keeps moving behind it.
+     * Its surfaces stay as GNOME draws them (no glass), except Dash to Dock's docks, which live on the desktop too.
      */
     _overview() {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        this._wall = new Clutter.Clone({source: Main.layoutManager._backgroundGroup, reactive: false});
+        this._wall = new Meta.BackgroundGroup({reactive: false});
         this._wall.add_effect(new Shell.BlurEffect({radius: 60 * scale, brightness: 0.6}));
         Main.layoutManager.overviewGroup.insert_child_at_index(this._wall, 0);
+        this._walls = [];
+        const walls = () => {
+            for (const w of this._walls) w.destroy();
+            this._walls = Main.layoutManager.monitors.map(m => new Background.BackgroundManager({container: this._wall, monitorIndex: m.index}));
+        };
+        walls();
+        this._connect(Main.layoutManager, 'monitors-changed', walls);
         for (const child of Main.uiGroup.get_children()) this._dock(child);
         this._connect(Main.uiGroup, 'child-added', (_group, child) => this._dock(child));
     }
@@ -198,6 +206,7 @@ export class ShellGlass {
     destroy() {
         if (this._idle) GLib.Source.remove(this._idle);
         this._inj.clear();
+        for (const w of this._walls) w.destroy();
         this._wall.destroy();
         for (const [key, effect] of this._lenses) {
             key.disconnectObject(this);

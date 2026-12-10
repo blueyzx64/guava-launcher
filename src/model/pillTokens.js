@@ -126,7 +126,7 @@ export const PILL = freeze({
         out: {duration: 0.07, bounce: 0}, outScale: 0.96,
         fade: {duration: 0.12, bounce: 0}, inScale: 0.92, inY: -6, inAt: 0.35, // inAt: fraction of the shape spring's duration
         bar: {duration: 0.2, bounce: 0}, pop: {from: 1.25, spring: {duration: 0.2, bounce: 0.3}},
-        osd: {barW: 210, segs: 3}, // 300 - 2 x 12 padding - 20 icon - 26 number - 2 x 10 gap
+        osd: {barW: 204, segs: 3}, // 300 - 2 x 12 padding - 20 icon - 32 number (fits 100) - 2 x 10 gap
         shot: {imgW: 276, imgH: 172, imgR: 14},
     },
 });

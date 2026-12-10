@@ -3,19 +3,30 @@
  * Prefix of the name > word prefix > initials ("vsc": Visual Studio Code) > substring > keyword/generic-name match > the letters in
  * order (3 or more typed).
  */
-export function score(query, {name, keywords = '', generic = ''}) {
+export function score(query, app) {
     const q = query.trim().toLowerCase();
     if (!q) return 1;
-    const n = name.toLowerCase();
+    const {n, words, initials, other} = prepared(app);
     if (n === q) return 100;
     if (n.startsWith(q)) return 80;
-    const words = n.split(/[\s\-_.]+/).filter(Boolean);
     if (words.some(w => w.startsWith(q))) return 60;
-    if (q.length >= 2 && words.length >= 2 && words.map(w => w[0]).join('').startsWith(q)) return 50;
+    if (q.length >= 2 && words.length >= 2 && initials.startsWith(q)) return 50;
     if (n.includes(q)) return 40;
-    if (`${generic} ${keywords}`.toLowerCase().includes(q)) return 20;
+    if (other.includes(q)) return 20;
     if (q.length >= 3 && inOrder(q, n)) return 10;
     return 0;
+}
+
+// An app's lower-cased name, words, initials and other text, worked out once (apps are rebuilt when the installed set changes)
+const cache = new WeakMap();
+function prepared(app) {
+    let p = cache.get(app);
+    if (!p) {
+        const n = app.name.toLowerCase(), words = n.split(/[\s\-_.]+/).filter(Boolean);
+        p = {n, words, initials: words.map(w => w[0]).join(''), other: `${app.generic ?? ''} ${app.keywords ?? ''}`.toLowerCase()};
+        cache.set(app, p);
+    }
+    return p;
 }
 
 const inOrder = (q, s) => { let i = 0; for (const ch of s) if (ch === q[i]) i++; return i === q.length; };

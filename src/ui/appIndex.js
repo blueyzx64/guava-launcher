@@ -1,3 +1,4 @@
+import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 
 import {rank} from '../model/search.js';
@@ -42,9 +43,19 @@ export class AppIndex {
             const used = Shell.AppUsage.get_default().get_most_used().slice(0, limit).map(a => this._wrap(a.get_app_info()));
             return used.length ? used : this.all().slice(0, limit);
         }
-        // GNOME's own usage order (most used first) breaks ties between equal matches
+        return rank(query, this.all(), limit, this._usage());
+    }
+
+    /**
+     * GNOME's own usage order (most used first), which breaks ties between equal matches: read once a second at most rather than on
+     * every key typed.
+     */
+    _usage() {
+        const now = GLib.get_monotonic_time();
+        if (this._usageMap && now - this._usageAt < 1e6) return this._usageMap;
         const most = Shell.AppUsage.get_default().get_most_used();
-        const usage = new Map(most.map((a, i) => [a.get_id(), most.length - i]));
-        return rank(query, this.all(), limit, usage);
+        this._usageMap = new Map(most.map((a, i) => [a.get_id(), most.length - i]));
+        this._usageAt = now;
+        return this._usageMap;
     }
 }

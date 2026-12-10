@@ -37,6 +37,7 @@ import {PillEvents} from './ui/pillEvents.js';
 import {PillPanels} from './ui/pillPanels.js';
 import {PillSurface} from './ui/pillSurface.js';
 import {TopBar} from './ui/topBar.js';
+import {hideStackedText} from './ui/notificationStack.js';
 import {IslandRest} from './ui/islandRest.js';
 import {TopBarHide} from './ui/topBarHide.js';
 import {CapsBadge} from './ui/capsBadge.js';
@@ -205,6 +206,7 @@ export class Controller {
         this._buildPill();
 
         this._topBar = new TopBar({disposer: d, onMenuOpen: () => this._panels?.collapse()});
+        hideStackedText({disposer: d});
         this._barOverflow = new BarOverflow({disposer: d, settings: this._settings});
         new WindowFocus({disposer: d, settings: this._settings});
         this._physics = new WindowPhysics({disposer: d, settings: this._settings});

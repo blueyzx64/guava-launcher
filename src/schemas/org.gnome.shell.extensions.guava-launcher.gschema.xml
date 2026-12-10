@@ -42,6 +42,10 @@
       <default>[]</default>
       <summary>GNOME settings Guava set for the user and gives back when it stops (schema:key)</summary>
     </key>
+    <key name="pointer-to-new-window" type="b">
+      <default>true</default>
+      <summary>The pointer glides to the middle of a window as it opens</summary>
+    </key>
     <key name="throw-to-tile" type="b">
       <default>true</default>
       <summary>A window thrown sideways takes that half of the screen (experimental)</summary>

@@ -212,7 +212,7 @@ export class Controller {
         }});
         new OverviewWindows({disposer: d});
         new ResizeMotion({disposer: d});
-        new WindowEffects({disposer: d});
+        new WindowEffects({disposer: d, settings: this._settings});
         this._windowSpaces = new WindowSpaces({disposer: d, settings: this._settings});
         this._barHide = new TopBarHide({disposer: d, settings: this._settings, follower: () => this._pill?.frame ?? null,
             holds: (x, y) => this._barOverflow.holds(x, y) || Boolean(Main.panel.menuManager?.activeMenu),

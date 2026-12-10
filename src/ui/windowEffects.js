@@ -1,60 +1,64 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {OPEN, openPoint} from '../model/windowOpen.js';
+
 /** Timings for a normal window opening and closing (guava-motion STANDARDS section 6). */
 export const WINDOW_FX = Object.freeze({
-    openMs: 420,
+    openMs: 480,
     closeMs: 300,
-    tilt: 24, // degrees the window leans back at the start of the open
-    scale: 0.2, // its size when it leaves the point it opens from
-    pinch: 0.85, // how narrow the genie's neck is at the start (1 = a point)
+    rows: 24, // mesh rows of the open (each is straight across)
+    glide: [0.1, 0.85], // the pointer's share of the open: it sets off a little after the window and lands before it
+    bow: 0.2, // how far the pointer's path bows out, as a share of its length
     lineEnd: 0.55, // the close has folded the window into a line by this share of its time
 });
 
 const clamp01 = x => Math.min(Math.max(x, 0), 1);
 const mix = (a, b, t) => a + (b - a) * t;
-// A critically damped spring from 0 to 1 over t in 0..1: quick out, long soft landing, no overshoot
-const settle = t => (1 - (1 + 8 * t) * Math.exp(-8 * t)) / (1 - 9 * Math.exp(-8));
 const easeIn = t => t * t * t;
+const inOut = t => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
-/**
- * The genie's neck: rows near the point the window opens from are drawn narrow and pulled towards it, the far rows stay whole.
- * `k` (1 -> 0) is how much is left of the bend; `sx`, `sy` the point in the actor's own 0..1 box.
- */
-const NeckEffect = GObject.registerClass({GTypeName: 'GuavaNeckEffect'}, class NeckEffect extends Clutter.DeformEffect {
+/** The window drawn through model/windowOpen.js at time `t`; rows are worked out once per frame, not per vertex. */
+const StreamEffect = GObject.registerClass({GTypeName: 'GuavaStreamEffect'}, class StreamEffect extends Clutter.DeformEffect {
     _init(sx, sy) {
         super._init();
         this._sx = sx;
         this._sy = sy;
-        this._far = Math.max(sy, 1 - sy) || 1;
-        this.k = 1;
-        this.set_n_tiles(6, 12);
+        this._rows = [];
+        this.set_n_tiles(4, WINDOW_FX.rows);
     }
 
-    setBend(k) {
-        this.k = k;
+    setTime(t) {
+        this._rows = [];
+        for (let j = 0; j <= WINDOW_FX.rows; j++) {
+            const ty = j / WINDOW_FX.rows;
+            const l = openPoint(this._sx, this._sy, 0, ty, t), r = openPoint(this._sx, this._sy, 1, ty, t);
+            this._rows.push([l.x, r.x, l.y]);
+        }
         this.invalidate();
     }
 
-    vfunc_deform_vertex(width, _height, v) {
-        const n = 1 - Math.abs(v.ty - this._sy) / this._far;
-        const s = this.k * n * n;
-        const w = 1 - WINDOW_FX.pinch * s;
-        v.x = (mix(0.5, this._sx, s) + (v.tx - 0.5) * w) * width;
+    vfunc_deform_vertex(width, height, v) {
+        const [l, r, y] = this._rows[Math.round(v.ty * WINDOW_FX.rows)];
+        v.x = (l + (r - l) * v.tx) * width;
+        v.y = y * height;
     }
 });
 
 /**
- * A normal window opens out of the point it was launched from (where the pointer is) as a genie, leaning back and straightening up;
- * it closes like an old television: folded into a bright line across its middle, the line then shrinks to nothing.
+ * A normal window opens out of the point it was launched from (where the pointer is), streamed in from the top down, and the pointer
+ * glides along a curve to its middle; it closes like an old television: folded into a bright line across its middle, the line then shrinks to nothing.
  * GNOME's own map and destroy handlers are blocked; every other kind of window is handed back to them.
  */
 export class WindowEffects {
-    constructor({disposer}) {
+    constructor({disposer, settings}) {
+        this._settings = settings;
+        this._pointer = global.stage.get_context().get_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
         this._wm = Main.wm;
         this._shellwm = Main.wm._shellwm;
         this._running = new Map(); // actor -> {timeline, done}
@@ -71,6 +75,7 @@ export class WindowEffects {
         disposer.add(() => {
             for (const actor of [...this._running.keys()]) this._finish(actor);
             this._unblock();
+            this._pointer = null;
         });
     }
 
@@ -95,21 +100,18 @@ export class WindowEffects {
         const [x, y] = onMonitor ? [px, py] : [m.x + m.width / 2, m.y + m.height];
         const sx = clamp01((x - actor.x) / actor.width), sy = clamp01((y - actor.y) / actor.height);
 
-        const neck = new NeckEffect(sx, sy);
-        actor.add_effect_with_name('guava-open', neck);
-        actor.set_pivot_point(sx, sy);
-        const frame = p => {
-            const e = settle(p);
-            actor.scale_x = actor.scale_y = mix(WINDOW_FX.scale, 1, e);
-            actor.rotation_angle_x = WINDOW_FX.tilt * (1 - e);
-            actor.opacity = Math.round(255 * clamp01(p / 0.3));
-            neck.setBend((1 - e) ** 1.5);
+        const stream = new StreamEffect(sx, sy);
+        actor.add_effect_with_name('guava-open', stream);
+        const glide = this._settings.get_boolean('pointer-to-new-window') ? this._glide(actor, [px, py]) : null;
+        const frame = t => {
+            stream.setTime(t);
+            actor.opacity = Math.round(255 * clamp01(t / OPEN.fade));
+            glide?.(t);
         };
         frame(0);
         actor.show();
         const start = () => this._run(actor, WINDOW_FX.openMs, frame, () => {
-            actor.remove_effect(neck);
-            actor.rotation_angle_x = 0;
+            actor.remove_effect(stream);
             this._wm._mapWindowDone(this._shellwm, actor);
         });
         // GNOME plays the open once the overview has gone (an app launched from it)
@@ -119,6 +121,28 @@ export class WindowEffects {
             Main.overview.disconnect(id);
             if (this._wm._mapping.has(actor)) start();
         });
+    }
+
+    /**
+     * The pointer's path from `from` to the middle of the window, bowed into a curve; returns `step(t)` for the open's time. The
+     * pointer is left alone once the user moves it.
+     */
+    _glide(actor, from) {
+        let last = from;
+        return t => {
+            if (!last) return;
+            const [x0, y0] = global.get_pointer();
+            if (Math.abs(x0 - last[0]) > 2 || Math.abs(y0 - last[1]) > 2) { last = null; return; }
+            // The window may still be put in place while it opens: aim at where it is now
+            const r = actor.meta_window.get_frame_rect();
+            const to = [r.x + r.width / 2, r.y + r.height / 2];
+            const dx = to[0] - from[0], dy = to[1] - from[1];
+            const bend = [(from[0] + to[0]) / 2 - dy * WINDOW_FX.bow, (from[1] + to[1]) / 2 + dx * WINDOW_FX.bow];
+            const [a, b] = WINDOW_FX.glide, u = inOut(clamp01((t - a) / (b - a)));
+            const p = i => (1 - u) ** 2 * from[i] + 2 * (1 - u) * u * bend[i] + u * u * to[i];
+            last = [p(0), p(1)];
+            this._pointer.notify_absolute_motion(GLib.get_monotonic_time(), ...last);
+        };
     }
 
     _destroy(actor) {
